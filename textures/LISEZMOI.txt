@@ -1,0 +1,12 @@
+IMPORTER DES TEXTURES POUR LA VUE 3D ET L'INVENTAIRE
+====================================================
+Tu peux, au choix :
+ 1. Deposer ici un resource pack (.zip) ou le .jar de ton Minecraft  (ex. 26.1.2.jar)
+ 2. Deposer ici un dossier de textures, avec l'une de ces structures :
+      textures/block/*.png      textures/item/*.png
+      assets/minecraft/textures/block/*.png      assets/minecraft/textures/item/*.png
+ 3. Ou, sans toucher aux fichiers : onglet "Connexion" du panel > Importer des textures (upload d'un .zip ou .jar).
+
+Le jar se trouve dans :  %APPDATA%\.minecraft\versions\<version>\<version>.jar
+Redemarre le bot (ou utilise le bouton "Recharger" du panel) apres avoir ajoute des fichiers.
+Les textures appartiennent a Mojang : utilise uniquement celles de ton propre jeu / de packs dont tu as le droit.

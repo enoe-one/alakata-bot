@@ -104,6 +104,23 @@ function run(user, args) {
       reply(user, 'Tout est arrete.');
       break;
 
+    case 'goto': {
+      const n = a.map(Number);
+      if (n.length !== 3 || n.some(Number.isNaN)) return reply(user, 'Usage : !goto x y z');
+      patrol.stop();
+      bot.pathfinder.setGoal(new goals.GoalNear(n[0], n[1], n[2], 1));
+      reply(user, `En route vers ${n.join(' ')}.`);
+      break;
+    }
+    case 'suis': {
+      if (!a[0]) return reply(user, 'Usage : !suis <pseudo>');
+      const e = Object.values(bot.entities).find((x) => x.type === 'player' && x.username.toLowerCase() === a[0].toLowerCase());
+      if (!e) return reply(user, `Je ne vois pas ${a[0]}.`);
+      patrol.stop();
+      bot.pathfinder.setGoal(new goals.GoalFollow(e, 2), true);
+      reply(user, `Je suis ${e.username}.`);
+      break;
+    }
     case 'viens': {
       const who = user === PANEL ? config.godList[0] : user;
       const e = Object.values(bot.entities).find((x) => x.type === 'player' && x.username === who);
@@ -131,7 +148,7 @@ function run(user, args) {
     case 'msg':
       if (a.length) bot.chat(a.join(' ')); break;
     case 'aide':
-      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege stop viens status inventaire listes msg`);
+      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege goto suis stop viens status inventaire listes msg`);
       break;
     default: break;
   }

@@ -3,267 +3,609 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Asta-Bot - Panel</title>
+<title>Alakata - Panel</title>
 <style>
-  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --txt:#e6edf3; --mute:#8b949e; --acc:#58a6ff; }
-  * { box-sizing:border-box; margin:0; padding:0 }
-  body { background:var(--bg); color:var(--txt); font-family:system-ui,Segoe UI,sans-serif; font-size:14px }
-  header { padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; position:sticky; top:0; z-index:5 }
-  header h1 { font-size:1.1rem; color:var(--acc) }
-  #dot { width:10px; height:10px; border-radius:50%; background:#f85149 } #dot.on { background:#3fb950 }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; padding:14px }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px }
-  .card h2 { font-size:.72rem; color:var(--mute); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px }
-  .wide { grid-column:1/-1 }
-  .row { display:flex; justify-content:space-between; gap:10px; margin:5px 0 }
-  .row span:last-child { text-align:right; color:#c9d1d9 }
-  .bar { height:8px; background:#21262d; border-radius:4px; overflow:hidden; margin-bottom:6px }
-  .bar i { display:block; height:100%; transition:width .4s }
-  button { background:#21262d; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:.8rem }
-  button:hover { border-color:var(--acc) } button.red { color:#f85149; border-color:#f8514966 }
-  select { background:#0d1117; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:.85rem }
-  input { background:#0d1117; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:.85rem; min-width:0 }
-  .flex { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px }
-  .grow { flex:1 }
-  .badges { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px }
-  .b { padding:2px 4px 2px 10px; border-radius:20px; font-size:.78rem; border:1px solid; display:inline-flex; gap:4px; align-items:center }
-  .b em { cursor:pointer; font-style:normal; padding:0 5px; opacity:.7 } .b em:hover { opacity:1 }
-  .god { color:#e3b341; border-color:#e3b34166 } .safe { color:#3fb950; border-color:#3fb95066 } .kill { color:#f85149; border-color:#f8514966 }
-  .lbl { font-size:.7rem; color:var(--mute); margin-top:8px }
-  .inv { display:grid; grid-template-columns:repeat(9,1fr); gap:4px; margin-top:4px }
-  .slot { aspect-ratio:1; background:#21262d; border:1px solid var(--line); border-radius:5px; font-size:.58rem; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:hidden; color:var(--acc); cursor:pointer; position:relative; padding:1px; line-height:1.1 }
-  .slot.sel { border-color:#e3b341; box-shadow:0 0 0 1px #e3b341 }
-  .slot small { color:var(--mute) } .slot .d { position:absolute; bottom:0; left:0; height:3px; background:#3fb950 }
-  #logs { height:260px; overflow:auto; font:12px monospace; background:#0d1117; border:1px solid #21262d; border-radius:6px; padding:8px }
-  .l-combat { color:#f85149 } .l-survival { color:#3fb950 } .l-patrol { color:#e3b341 } .l-protect { color:#58a6ff } .l-mine { color:#d2a8ff } .l-cmd { color:#79c0ff } .l-chat { color:#c9d1d9 } .l-bot { color:#8b949e }
-  .ts { color:#484f58; margin-right:6px }
-  .tabs button.on { border-color:var(--acc); color:var(--acc) }
-  canvas { width:100%; max-width:340px; border:1px solid var(--line); border-radius:6px; background:#0d1117; image-rendering:pixelated; display:block; margin:0 auto }
-  .near { max-height:150px; overflow:auto; font-size:.8rem; margin-top:8px }
-  .near div { display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid #21262d }
-  .k-god{color:#e3b341}.k-safe{color:#3fb950}.k-kill{color:#f85149}.k-player{color:#ffffff}.k-hostile{color:#ff7b72}.k-passive{color:#7ee787}
-  button.on { border-color:var(--acc); color:var(--acc) }
-  .tag { background:#21262d; border-radius:4px; padding:1px 6px; font-size:.75rem; margin:2px; display:inline-block }
+:root{
+  --bg:#080b14; --bg2:#0d1220; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.08); --txt:#e8ecf5; --mute:#8a93a8; --dim:#5b6479;
+  --a1:#7c5cff; --a2:#22d3ee; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --info:#60a5fa;
+  --r:14px; --grad:linear-gradient(135deg,#7c5cff,#22d3ee);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(1100px 600px at 85% -10%,rgba(124,92,255,.16),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(34,211,238,.10),transparent 60%),var(--bg);
+  color:var(--txt);font:14px/1.45 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:9px}::-webkit-scrollbar-track{background:transparent}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---- Structure ---- */
+.app{display:grid;grid-template-columns:248px 1fr;height:100vh}
+.side{background:rgba(8,11,20,.72);backdrop-filter:blur(18px);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;gap:6px;overflow:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:6px 8px 18px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;box-shadow:0 8px 24px rgba(124,92,255,.45)}
+.brand b{font-size:1.05rem;letter-spacing:.2px}.brand small{display:block;color:var(--mute);font-size:.72rem}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:11px;background:none;border:0;color:var(--mute);cursor:pointer;font-size:.92rem;font-weight:500;text-align:left;transition:.18s}
+.nav:hover{background:var(--card);color:var(--txt)}
+.nav.on{background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(34,211,238,.10));color:#fff;box-shadow:inset 0 0 0 1px rgba(124,92,255,.35)}
+.nav .badge{margin-left:auto;font-size:.68rem;padding:1px 7px;border-radius:20px;background:var(--bad);color:#fff;display:none}
+.side-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+main{display:flex;flex-direction:column;min-width:0;height:100vh;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;padding:14px 26px;border-bottom:1px solid var(--line);background:rgba(8,11,20,.55);backdrop-filter:blur(14px)}
+.top h1{font-size:1.2rem;font-weight:700;letter-spacing:.2px}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.8rem;color:var(--mute)}
+.chip b{color:var(--txt);font-weight:600}
+#burger{display:none}
+.pages{flex:1;overflow:auto;padding:24px 26px 60px}
+.page{display:none;animation:fade .25s ease}.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---- Composants ---- */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.card h2{display:flex;align-items:center;gap:9px;font-size:.78rem;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:1.1px;margin-bottom:14px}
+.card h2 svg{color:var(--a2)}
+.span2{grid-column:1/-1}
+.tile{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.tile::after{content:"";position:absolute;inset:auto -30px -40px auto;width:110px;height:110px;border-radius:50%;background:var(--tc,var(--a1));opacity:.12;filter:blur(8px)}
+.tile small{color:var(--mute);font-size:.72rem;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.tile .v{font-size:1.65rem;font-weight:700;margin:4px 0 8px;letter-spacing:-.3px}
+.tile .v span{font-size:.9rem;color:var(--mute);font-weight:500}
+.bar{height:7px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;transition:width .5s cubic-bezier(.3,.7,.3,1);background:var(--tc,var(--a1))}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row>span:first-child{color:var(--mute)}.row>span:last-child{text-align:right;font-weight:500}
+.lbl{font-size:.72rem;color:var(--mute);text-transform:uppercase;letter-spacing:.9px;font-weight:600;margin:14px 0 6px}
+.muted{color:var(--mute)}.small{font-size:.8rem}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--txt);cursor:pointer;font-size:.85rem;font-weight:500;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:rgba(124,92,255,.6);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.pri{background:var(--grad);border:0;color:#fff;font-weight:600;box-shadow:0 6px 20px rgba(124,92,255,.35)}
+.btn.ok{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4);color:var(--ok)}
+.btn.bad{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.4);color:var(--bad)}
+.btn.warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.4);color:var(--warn)}
+.btn.sm{padding:5px 10px;font-size:.78rem;border-radius:8px}
+.btn[disabled]{opacity:.4;pointer-events:none}
+input,select,textarea{background:rgba(0,0,0,.28);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:.88rem;min-width:0;transition:.15s;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(124,92,255,.22)}
+textarea{width:100%;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:.82rem}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:.74rem;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.8px}
+label.f input,label.f select{text-transform:none;letter-spacing:0;font-weight:400;color:var(--txt)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--card2);border:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);display:inline-block;flex:none}
+.dot.online{background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
+.dot.connecting,.dot.waiting{background:var(--warn);animation:blink 1s infinite}
+.dot.offline,.dot.stopped{background:var(--bad)}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+@keyframes blink{50%{opacity:.35}}
+.badges{display:flex;flex-wrap:wrap;gap:7px}
+.b{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid}
+.b em{font-style:normal;cursor:pointer;opacity:.6;padding:0 3px}.b em:hover{opacity:1}
+.b.god{color:#fbbf24;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.b.safe{color:var(--ok);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.b.kill{color:var(--bad);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)}
+.b.player{color:#fff;border-color:var(--line);background:var(--card)}
+.tag{display:inline-block;background:var(--card2);border-radius:7px;padding:2px 9px;font-size:.76rem;margin:2px 3px 2px 0}
+.seg{display:inline-flex;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{background:none;border:0;color:var(--mute);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:.84rem;font-weight:600}
+.seg button.on{background:var(--grad);color:#fff}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:12px}
+.sw:last-child{border:0}.sw small{display:block;color:var(--mute);font-size:.76rem}
+.sw input[type=checkbox]{appearance:none;width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:.2s;flex:none;border:0;padding:0}
+.sw input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.sw input[type=checkbox]:checked{background:var(--grad)}.sw input[type=checkbox]:checked::after{left:21px}
+.rng{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rng:last-child{border:0}.rng span:first-child{flex:1;color:var(--mute)}
+.rng input[type=range]{width:150px;padding:0;accent-color:var(--a1)}.rng output{width:54px;text-align:right;font-weight:600}
+table{width:100%;border-collapse:collapse}th{font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--mute);text-align:left;padding:8px 10px;font-weight:700}
+td{padding:9px 10px;border-top:1px solid var(--line)}tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ---- Inventaire ---- */
+.inv{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.slot{aspect-ratio:1;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:9px;display:grid;place-items:center;cursor:pointer;position:relative;transition:.12s;min-width:0}
+.slot:hover{border-color:var(--a2);background:rgba(34,211,238,.08)}.slot.sel{border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.35)}
+.slot img{width:72%;height:72%;image-rendering:pixelated;object-fit:contain}
+.slot .ft{font-size:.52rem;color:var(--mute);text-align:center;line-height:1.05;padding:2px;word-break:break-word}
+.slot .n{position:absolute;right:4px;bottom:2px;font-size:.72rem;font-weight:800;text-shadow:0 1px 2px #000,0 0 3px #000}
+.slot .d{position:absolute;left:5px;right:5px;bottom:3px;height:3px;border-radius:2px;background:rgba(0,0,0,.5);overflow:hidden}.slot .d i{display:block;height:100%}
+.slot.eq::before{content:attr(data-l);position:absolute;top:2px;left:4px;font-size:.52rem;color:var(--dim);text-transform:uppercase}
+
+/* ---- 3D ---- */
+.view{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#000}
+#v3d{display:block;width:100%;height:min(66vh,620px);outline:none}
+.hud{position:absolute;left:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:6px;user-select:none;-webkit-user-select:none}
+.hud button{border-radius:12px;background:rgba(8,11,20,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;cursor:pointer}
+.hud button:active,.hud button.hold{background:var(--a1)}
+.hud2{position:absolute;right:14px;bottom:14px;display:flex;gap:8px}.hud2 button{width:auto;padding:0 14px;height:44px}
+.hud2 button{border-radius:12px;background:rgba(8,11,20,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:600;cursor:pointer}
+.vtop{position:absolute;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.vtop .chip{background:rgba(8,11,20,.66);backdrop-filter:blur(8px)}
+canvas#radar{display:block;width:100%;max-width:340px;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#06080f}
+.near{max-height:150px;overflow:auto;margin-top:10px;font-size:.82rem}
+.near div{display:flex;justify-content:space-between;padding:4px 2px;border-bottom:1px solid var(--line)}
+.k-god{color:#fbbf24}.k-safe{color:var(--ok)}.k-kill{color:var(--bad)}.k-player{color:#fff}.k-hostile{color:#ff7b72}.k-passive{color:#7ee787}
+
+/* ---- Logs / console ---- */
+.logbox{height:calc(100vh - 290px);min-height:260px;overflow:auto;font:12.5px/1.55 ui-monospace,Consolas,monospace;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:12px}
+.logbox.sm{height:230px}
+.logbox div{padding:1px 0;word-break:break-word}
+.ts{color:var(--dim);margin-right:8px}
+.l-combat{color:#fca5a5}.l-survival{color:#6ee7b7}.l-patrol{color:#fcd34d}.l-protect{color:#93c5fd}.l-mine{color:#d8b4fe}.l-cmd{color:#67e8f9}.l-chat{color:#cbd5e1}.l-bot{color:#94a3b8}
+.fchips{display:flex;gap:7px;flex-wrap:wrap}.fchips button{padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute);cursor:pointer;font-size:.78rem;font-weight:600}
+.fchips button.on{background:var(--grad);color:#fff;border:0}
+.res{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:.86rem}
+.res.ok{border-color:rgba(52,211,153,.4)}.res.ko{border-color:rgba(248,113,113,.4)}
+.prog{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.big{font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:12px}
+
+/* ---- Toasts ---- */
+#toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:99}
+.toast{min-width:240px;max-width:360px;padding:12px 16px;border-radius:12px;background:rgba(18,23,38,.95);border:1px solid var(--line);border-left:4px solid var(--info);backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.4);animation:slide .3s ease;font-size:.86rem}
+.toast.ok{border-left-color:var(--ok)}.toast.bad{border-left-color:var(--bad)}.toast.warn{border-left-color:var(--warn)}
+@keyframes slide{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;inset:0 auto 0 0;width:260px;z-index:50;transform:translateX(-105%);transition:.25s}.side.open{transform:none}
+  #burger{display:inline-flex}.pages{padding:16px 14px 60px}.top{padding:12px 14px}.chips .chip:nth-child(n+3){display:none}
+  .g2{grid-template-columns:1fr}.logbox{height:50vh}
+}
 </style>
 </head>
 <body>
-<header><span id="dot"></span><h1>Asta-Bot</h1><span id="hd" style="color:var(--mute);font-size:.8rem"></span>
-  <button class="red" style="margin-left:auto" onclick="act({type:'stopall'})">Tout arreter</button></header>
-
-<div class="grid">
-  <div class="card wide"><h2>Console (tape ici a la place du bot)</h2>
-    <div class="flex" style="margin-top:0">
-      <select id="cmode">
-        <option value="srv">Commande serveur ( / )</option>
-        <option value="bot">Commande du bot ( ! )</option>
-        <option value="chat">Message dans le chat</option>
-      </select>
-      <input id="cin" class="grow" autocomplete="off" placeholder="ex: gamemode creative Alakata   |   tuer Steve   |   Bonjour a tous">
-      <button onclick="sendConsole()">Envoyer</button>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo">A</div><div><b id="brandName">Alakata</b><small>asta-bot &middot; panel</small></div></div>
+    <button class="nav on" data-page="dash"><svg class="i" data-i="activity"></svg>Tableau de bord</button>
+    <button class="nav" data-page="view"><svg class="i" data-i="eye"></svg>Vue 3D</button>
+    <button class="nav" data-page="inv"><svg class="i" data-i="grid"></svg>Inventaire</button>
+    <button class="nav" data-page="players"><svg class="i" data-i="users"></svg>Joueurs &amp; listes</button>
+    <button class="nav" data-page="missions"><svg class="i" data-i="crosshair"></svg>Missions</button>
+    <button class="nav" data-page="console"><svg class="i" data-i="terminal"></svg>Console</button>
+    <button class="nav" data-page="conn"><svg class="i" data-i="wifi"></svg>Connexion &amp; r&eacute;glages</button>
+    <button class="nav" data-page="logs"><svg class="i" data-i="file"></svg>Logs<span class="badge" id="logBadge">0</span></button>
+    <div class="side-foot">
+      <div class="pill" style="width:100%;justify-content:center"><i class="dot" id="sDot"></i><span id="sTxt">...</span></div>
+      <button class="btn bad" style="width:100%;margin-top:10px;justify-content:center" onclick="act({type:'stopall'});toast('Tout est arr&ecirc;t&eacute;','warn')"><svg class="i" data-i="square"></svg>Tout arr&ecirc;ter</button>
     </div>
-    <div class="lbl">Fleche haut / bas : historique. Les reponses du serveur apparaissent dans l'onglet "Chat &amp; serveur" des logs.</div>
-    <div class="flex">
-      <button onclick="quick('srv','tp @s 0 100 0')">/tp spawn</button>
-      <button onclick="quick('srv','gamemode survival')">/gamemode survival</button>
-      <button onclick="quick('srv','list')">/list</button>
-      <button onclick="quick('bot','status')">!status</button>
-      <button onclick="quick('bot','listes')">!listes</button>
-      <button onclick="quick('bot','aide')">!aide</button>
+  </aside>
+
+  <main>
+    <header class="top">
+      <button class="btn sm" id="burger"><svg class="i" data-i="menu"></svg></button>
+      <h1 id="title">Tableau de bord</h1>
+      <div class="chips">
+        <div class="chip"><svg class="i" data-i="heart"></svg><b id="cHp">-</b></div>
+        <div class="chip"><svg class="i" data-i="pin"></svg><b id="cPos">-</b></div>
+        <div class="chip"><svg class="i" data-i="zap"></svg><b id="cPing">-</b></div>
+        <div class="chip"><svg class="i" data-i="server"></svg><b id="cSrv">-</b></div>
+      </div>
+    </header>
+
+    <div class="pages">
+
+      <!-- ===== TABLEAU DE BORD ===== -->
+      <section class="page on" id="p-dash">
+        <div class="grid tiles">
+          <div class="tile" style="--tc:#34d399"><small>Vie</small><div class="v"><b id="tHp">-</b><span> / 20</span></div><div class="bar"><i id="tHpB"></i></div></div>
+          <div class="tile" style="--tc:#fbbf24"><small>Faim</small><div class="v"><b id="tFood">-</b><span> / 20</span></div><div class="bar"><i id="tFoodB"></i></div></div>
+          <div class="tile" style="--tc:#60a5fa"><small>Niveau XP</small><div class="v"><b id="tXp">-</b></div><div class="small muted" id="tHeld">&nbsp;</div></div>
+          <div class="tile" style="--tc:#22d3ee"><small>Monde</small><div class="v" style="font-size:1.15rem" id="tWorld">-</div><div class="small muted" id="tTime">&nbsp;</div></div>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card"><h2><svg class="i" data-i="radar"></svg>Radar &middot; 16 blocs</h2>
+            <canvas id="radar" width="340" height="340"></canvas>
+            <div class="small" style="text-align:center;margin-top:10px"><span class="k-god">&#9679; god</span> &nbsp;<span class="k-safe">&#9679; alli&eacute;</span> &nbsp;<span class="k-kill">&#9679; kill</span> &nbsp;<span class="k-player">&#9679; joueur</span> &nbsp;<span class="k-hostile">&#9679; hostile</span> &nbsp;<span class="k-passive">&#9679; passif</span></div>
+            <div class="near" id="near"></div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="card"><h2><svg class="i" data-i="activity"></svg>Activit&eacute;</h2>
+              <div class="row"><span>Cible</span><span id="aTarget">-</span></div>
+              <div class="row"><span>Patrouille</span><span id="aPatrol">-</span></div>
+              <div class="row"><span>Protection</span><span id="aProtect">-</span></div>
+              <div class="row"><span>Minage / repas</span><span id="aBusy">-</span></div>
+              <div class="row"><span>Session</span><span id="aSess">-</span></div>
+              <div class="lbl">Effets actifs</div><div id="aEff"></div>
+            </div>
+            <div class="card"><h2><svg class="i" data-i="zap"></svg>Actions rapides</h2>
+              <div class="flex">
+                <button class="btn" onclick="cmd('viens')">Viens</button>
+                <button class="btn" onclick="cmd('status')">Status</button>
+                <button class="btn" onclick="act({type:'eat'})">Manger</button>
+                <button class="btn" onclick="cmd('stoppatrouille')">Stop patrouille</button>
+                <button class="btn" onclick="cmd('inventaire')">Inventaire (chat)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px"><h2><svg class="i" data-i="file"></svg>Derniers &eacute;v&eacute;nements</h2><div class="logbox sm" id="recent"></div></div>
+      </section>
+
+      <!-- ===== VUE 3D ===== -->
+      <section class="page" id="p-view">
+        <div class="view">
+          <canvas id="v3d" tabindex="0"></canvas>
+          <div class="vtop">
+            <div class="seg" id="vseg"><button class="on" data-m="fp">Ce que le bot voit</button><button data-m="tp">3<sup>e</sup> personne</button></div>
+            <div class="chip" id="vinfo">-</div><div class="chip" id="vtex">-</div>
+          </div>
+          <div class="hud" id="hud">
+            <span></span><button data-d="forward">W</button><span></span>
+            <button data-d="left">A</button><button data-d="back">S</button><button data-d="right">D</button>
+          </div>
+          <div class="hud2"><button data-d="jump">Sauter</button><button data-d="sneak">Sneak</button><button data-d="sprint">Sprint</button></div>
+        </div>
+        <p class="small muted" style="margin-top:12px">Clique dans la vue puis utilise <b>Z/W Q/A S D</b>, <b>Espace</b> (saut), <b>Maj</b> (sneak) et les <b>fl&egrave;ches</b> pour tourner la t&ecirc;te. En 3<sup>e</sup> personne : glisse la souris, molette = zoom. Les textures se g&egrave;rent dans <i>Connexion &amp; r&eacute;glages</i>.</p>
+      </section>
+
+      <!-- ===== INVENTAIRE ===== -->
+      <section class="page" id="p-inv">
+        <div class="card"><h2><svg class="i" data-i="grid"></svg>Inventaire du bot</h2>
+          <div class="flex" id="selbar" style="min-height:38px"><span class="muted">Clique un objet pour le g&eacute;rer</span></div>
+          <div class="lbl">&Eacute;quipement &middot; t&ecirc;te, torse, jambes, pieds, seconde main</div><div class="inv" style="max-width:480px" id="armor"></div>
+          <div class="lbl">Sac</div><div class="inv" id="main"></div>
+          <div class="lbl">Barre rapide</div><div class="inv" id="hotbar"></div>
+        </div>
+      </section>
+
+      <!-- ===== JOUEURS & LISTES ===== -->
+      <section class="page" id="p-players">
+        <div class="grid g2">
+          <div class="card"><h2><svg class="i" data-i="users"></svg>Joueurs connect&eacute;s</h2>
+            <table><thead><tr><th>Pseudo</th><th>Ping</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="ptable"></tbody></table>
+          </div>
+          <div class="card"><h2><svg class="i" data-i="shield"></svg>Listes</h2>
+            <div class="lbl" style="margin-top:0">God &middot; fixe (config)</div><div class="badges" id="lGod"></div>
+            <div class="lbl">Safe &middot; alli&eacute;s</div><div class="badges" id="lSafe"></div>
+            <div class="lbl">Kill &middot; cibles traqu&eacute;es</div><div class="badges" id="lKill"></div>
+            <div class="flex" style="margin-top:16px"><input id="ln" class="grow" placeholder="pseudo"><button class="btn ok" onclick="lst('addSafe')">+ Safe</button><button class="btn bad" onclick="lst('addKill')">+ Kill</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== MISSIONS ===== -->
+      <section class="page" id="p-missions">
+        <div class="grid g2">
+          <div class="card"><h2><svg class="i" data-i="map"></svg>Patrouille</h2>
+            <div class="seg" id="pmode"><button data-m="passif" class="on">Passif</button><button data-m="actif">Actif</button><button data-m="agressif">Agressif</button></div>
+            <p class="small muted" id="pdesc" style="margin:10px 0">N'attaque personne, riposte seulement si on le frappe.</p>
+            <div class="lbl">Points (un par ligne : x y z)</div>
+            <textarea id="pwp" rows="5" placeholder="100 64 200&#10;150 64 200&#10;150 64 250"></textarea>
+            <div class="flex" style="margin-top:10px">
+              <button class="btn" onclick="addHere()">+ Position du bot</button>
+              <button class="btn pri" onclick="startPatrol()"><svg class="i" data-i="play"></svg>Lancer</button>
+              <button class="btn bad" onclick="cmd('stoppatrouille')">Arr&ecirc;ter</button>
+            </div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="card"><h2><svg class="i" data-i="shield"></svg>Protection</h2>
+              <div class="flex"><input id="pn" class="grow" placeholder="pseudo &agrave; prot&eacute;ger" list="plist"><button class="btn ok" onclick="cmd('protege '+val('pn')+' start')">Start</button><button class="btn bad" onclick="cmd('protege '+val('pn')+' stop')">Stop</button></div>
+              <datalist id="plist"></datalist>
+            </div>
+            <div class="card"><h2><svg class="i" data-i="pick"></svg>Minage</h2>
+              <div class="flex"><input id="mb" class="grow" placeholder="bloc, ex : diamond_ore" list="blocks"><input id="mq" type="number" value="1" min="1" style="width:80px"><button class="btn pri" onclick="cmd('mine '+val('mb')+' '+val('mq'))">Miner</button></div>
+              <datalist id="blocks"><option value="diamond_ore"><option value="deepslate_diamond_ore"><option value="iron_ore"><option value="coal_ore"><option value="gold_ore"><option value="copper_ore"><option value="redstone_ore"><option value="lapis_ore"><option value="emerald_ore"><option value="oak_log"><option value="stone"><option value="cobblestone"><option value="sand"><option value="obsidian"></datalist>
+            </div>
+            <div class="card"><h2><svg class="i" data-i="pin"></svg>D&eacute;placement</h2>
+              <div class="flex"><input id="gx" type="number" placeholder="x" style="width:90px"><input id="gy" type="number" placeholder="y" style="width:90px"><input id="gz" type="number" placeholder="z" style="width:90px"><button class="btn pri" onclick="cmd('goto '+val('gx')+' '+val('gy')+' '+val('gz'))">Aller</button></div>
+              <div class="flex" style="margin-top:10px"><input id="fn" class="grow" placeholder="suivre un joueur" list="plist"><button class="btn" onclick="cmd('suis '+val('fn'))">Suivre</button><button class="btn" onclick="cmd('viens')">Vers moi</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CONSOLE ===== -->
+      <section class="page" id="p-console">
+        <div class="card"><h2><svg class="i" data-i="terminal"></svg>Console &middot; tape &agrave; la place du bot</h2>
+          <div class="flex"><select id="cmode"><option value="srv">Commande serveur ( / )</option><option value="bot">Commande du bot ( ! )</option><option value="chat">Message dans le chat</option></select>
+            <input id="cin" class="grow" autocomplete="off" placeholder="ex : gamemode creative   |   tuer Steve   |   Bonjour !"><button class="btn pri" onclick="sendConsole()">Envoyer</button></div>
+          <div class="flex" style="margin-top:12px">
+            <button class="btn sm" onclick="quick('srv','list')">/list</button><button class="btn sm" onclick="quick('srv','tp @s 0 100 0')">/tp spawn</button>
+            <button class="btn sm" onclick="quick('bot','status')">!status</button><button class="btn sm" onclick="quick('bot','listes')">!listes</button><button class="btn sm" onclick="quick('bot','aide')">!aide</button>
+          </div>
+          <p class="small muted" style="margin-top:10px">Fl&egrave;ches haut/bas : historique. Une commande serveur n'a d'effet que si le bot est op&eacute;rateur.</p>
+          <div class="logbox" id="cout" style="margin-top:14px;height:calc(100vh - 380px);min-height:240px"></div>
+        </div>
+      </section>
+
+      <!-- ===== CONNEXION & REGLAGES ===== -->
+      <section class="page" id="p-conn">
+        <div class="grid g2">
+          <div class="card"><h2><svg class="i" data-i="wifi"></svg>Connexion au serveur</h2>
+            <div class="big"><i class="dot" id="cDot"></i><span id="cState">-</span></div>
+            <p class="muted small" id="cSub" style="margin:6px 0 14px">-</p>
+            <div class="flex">
+              <button class="btn pri" id="bConnect" onclick="conn('connect')"><svg class="i" data-i="play"></svg>Se connecter</button>
+              <button class="btn bad" id="bStop" onclick="conn('disconnect')"><svg class="i" data-i="power"></svg>Arr&ecirc;ter / d&eacute;connecter</button>
+              <button class="btn" onclick="conn('reconnect')"><svg class="i" data-i="refresh"></svg>Reconnecter</button>
+            </div>
+            <div class="sw" style="margin-top:14px"><div>Reconnexion automatique<small>Retente seul apr&egrave;s une d&eacute;connexion ou un &eacute;chec</small></div><input type="checkbox" id="autoRe"></div>
+            <div class="row"><span>Tentatives &eacute;chou&eacute;es</span><span id="cAtt">0</span></div>
+            <div class="row"><span>Derni&egrave;re erreur</span><span id="cErr" style="max-width:62%;word-break:break-word">-</span></div>
+          </div>
+
+          <div class="card"><h2><svg class="i" data-i="server"></svg>Adresse du serveur</h2>
+            <div class="form">
+              <label class="f">Adresse (IP ou domaine)<input id="sHost" placeholder="srv1.serv-mc.fr"></label>
+              <label class="f">Port<input id="sPort" type="number" min="1" max="65535"></label>
+              <label class="f">Version<input id="sVer" placeholder="26.1.2 ou auto"></label>
+              <label class="f">Pseudo du bot<input id="sUser" placeholder="alakata"></label>
+            </div>
+            <div class="flex" style="margin-top:14px">
+              <button class="btn" onclick="testSrv()"><svg class="i" data-i="radar"></svg>Tester le serveur</button>
+              <button class="btn pri" onclick="saveServer(true)">Enregistrer &amp; reconnecter</button>
+              <button class="btn" onclick="saveServer(false)">Enregistrer seulement</button>
+            </div>
+            <div id="tres"></div>
+            <div class="lbl">Connexion (plugin AuthMe / LoginSecurity)</div>
+            <div class="sw"><div>Envoyer /login et /register<small>&Agrave; l'entr&eacute;e sur le serveur</small></div><input type="checkbox" id="aEn"></div>
+            <label class="f" style="margin-top:8px">Mot de passe du bot<input id="aPw" type="password" placeholder="(inchang&eacute; si vide)"></label>
+            <div class="flex" style="margin-top:10px"><button class="btn" onclick="saveAuth()">Enregistrer</button></div>
+          </div>
+
+          <div class="card"><h2><svg class="i" data-i="sliders"></svg>Comportement</h2>
+            <div class="sw"><div>Strafing en combat</div><input type="checkbox" data-s="strafe"></div>
+            <div class="sw"><div>Utiliser l'arc</div><input type="checkbox" data-s="useBow"></div>
+            <div class="sw"><div>Boire les potions</div><input type="checkbox" data-s="usePotions"></div>
+            <div class="rng"><span>D&eacute;lai entre coups (ms)</span><input type="range" data-s="attackCooldown" min="300" max="1200" step="20"><output></output></div>
+            <div class="rng"><span>Mange sous (PV)</span><input type="range" data-s="eatBelowHealth" min="2" max="20"><output></output></div>
+            <div class="rng"><span>Mange sous (faim)</span><input type="range" data-s="eatBelowFood" min="2" max="20"><output></output></div>
+            <div class="rng"><span>Rayon d'alerte patrouille</span><input type="range" data-s="alertRadius" min="4" max="64"><output></output></div>
+            <div class="rng"><span>Distance de suivi (protection)</span><input type="range" data-s="protectFollowDistance" min="2" max="16"><output></output></div>
+            <div class="rng"><span>Rayon mobs (protection)</span><input type="range" data-s="protectMobRadius" min="2" max="32"><output></output></div>
+            <div class="rng"><span>Laisse de protection</span><input type="range" data-s="protectLeash" min="4" max="64"><output></output></div>
+            <div class="rng"><span>D&eacute;lai de reconnexion (s)</span><input type="range" data-s="reconnectDelay" min="2000" max="120000" step="1000"><output></output></div>
+            <label class="f" style="margin-top:12px">R&eacute;ponses du bot<select data-s="replyMode"><option value="whisper">Message priv&eacute;</option><option value="chat">Chat public</option></select></label>
+          </div>
+
+          <div class="card"><h2><svg class="i" data-i="upload"></svg>Textures</h2>
+            <div class="row"><span>Source active</span><span id="xSrc">-</span></div>
+            <p class="small muted" style="margin:10px 0">Importe le <b>.jar</b> de ton Minecraft (<code>%APPDATA%\.minecraft\versions\&lt;version&gt;\&lt;version&gt;.jar</code>) ou un <b>resource pack .zip</b>. Il sert &agrave; la vue 3D et aux ic&ocirc;nes d'inventaire. Tu peux aussi d&eacute;poser un dossier dans <code>textures/</code> (voir LISEZMOI.txt).</p>
+            <div class="flex">
+              <input type="file" id="xFile" accept=".zip,.jar" style="display:none" onchange="upTex(this.files[0])">
+              <button class="btn pri" onclick="$('xFile').click()"><svg class="i" data-i="upload"></svg>Importer un .jar / .zip</button>
+              <button class="btn" onclick="texAct('reload')"><svg class="i" data-i="refresh"></svg>Recharger</button>
+              <button class="btn bad" onclick="texAct('remove')">Retirer l'import</button>
+            </div>
+            <div class="prog" id="xProg" style="display:none"><i id="xBar"></i></div>
+            <div id="xRes"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== LOGS ===== -->
+      <section class="page" id="p-logs">
+        <div class="card"><h2><svg class="i" data-i="file"></svg>Journal en direct</h2>
+          <div class="flex" style="margin-bottom:12px">
+            <div class="fchips" id="fchips"><button class="on" data-f="all">Tout</button><button data-f="combat">Combat</button><button data-f="chat">Chat &amp; serveur</button><button data-f="cmd">Commandes</button><button data-f="bot">Syst&egrave;me</button><button data-f="survival">Survie</button><button data-f="patrol">Patrouille</button><button data-f="protect">Protection</button><button data-f="mine">Minage</button></div>
+            <input id="lsearch" class="grow" placeholder="Rechercher..." style="min-width:140px">
+            <button class="btn sm" onclick="exportLogs()">Exporter</button><button class="btn sm bad" onclick="clearLogs()">Vider</button>
+          </div>
+          <div class="logbox" id="logs"></div>
+        </div>
+      </section>
+
     </div>
-    <div id="cout" style="margin-top:10px;max-height:150px;overflow:auto;font:12px monospace;color:#8b949e"></div>
-  </div>
-
-  <div class="card wide"><h2>Vue 3D du bot</h2>
-    <div class="flex" style="margin-top:0">
-      <button id="vfp" class="on" onclick="setView('fp')">Ce que le bot voit (1ere personne)</button>
-      <button id="vtp" onclick="setView('tp')">3e personne (glisse la souris, molette = zoom)</button>
-      <span id="vinfo" style="color:var(--mute);font-size:.8rem"></span> <span id="vtex" style="color:var(--mute);font-size:.8rem"></span>
-    </div>
-    <div style="position:relative;margin-top:8px"><canvas id="v3d" style="max-width:none;width:100%;height:480px;image-rendering:auto"></canvas></div>
-    <div class="lbl">Rayon 16 blocs, mise a jour chaque seconde. Textures lues dans ton Minecraft installe (sinon textures procedurales). Joueurs : blanc / allie vert / kill rouge / god jaune.</div>
-  </div>
-
-  <div class="card"><h2>Statut</h2>
-    <div class="row"><span>Vie</span><span id="hp">-</span></div><div class="bar"><i id="hpb" style="background:#3fb950;width:0"></i></div>
-    <div class="row"><span>Faim</span><span id="food">-</span></div><div class="bar"><i id="fb" style="background:#e3b341;width:0"></i></div>
-    <div class="row"><span>Niveau XP</span><span id="xp">-</span></div>
-    <div class="row"><span>Position</span><span id="pos">-</span></div>
-    <div class="row"><span>Dimension / mode</span><span id="dim">-</span></div>
-    <div class="row"><span>Heure / meteo</span><span id="time">-</span></div>
-    <div class="row"><span>Ping</span><span id="ping">-</span></div>
-    <div class="row"><span>En main</span><span id="held">-</span></div>
-    <div class="row"><span>Cible</span><span id="target">-</span></div>
-    <div class="row"><span>Patrouille</span><span id="patrol">-</span></div>
-    <div class="row"><span>Protege</span><span id="protect">-</span></div>
-    <div class="row"><span>Minage / repas</span><span id="busy">-</span></div>
-    <div class="row"><span>Session</span><span id="sess">-</span></div>
-    <div class="lbl">Effets actifs</div><div id="eff"></div>
-  </div>
-
-  <div class="card"><h2>Radar (vue de dessus, 16 blocs)</h2>
-    <canvas id="radar" width="330" height="330"></canvas>
-    <div class="lbl" style="text-align:center"><span class="k-god">&#9679; god</span> <span class="k-safe">&#9679; allie</span> <span class="k-kill">&#9679; kill</span> <span class="k-player">&#9679; joueur</span> <span class="k-hostile">&#9679; hostile</span> <span class="k-passive">&#9679; passif</span></div>
-    <div class="near" id="near"></div>
-  </div>
-
-  <div class="card"><h2>Controle</h2>
-    <div class="flex">
-      <input id="cmd" class="grow" placeholder="commande ex: tuer Steve / patrouille actif 0 64 0 ...">
-      <button onclick="sendCmd()">Executer</button>
-    </div>
-    <div class="flex">
-      <button onclick="cmd('viens')">Viens</button><button onclick="cmd('status')">Status</button>
-      <button onclick="cmd('stoppatrouille')">Stop patrouille</button><button onclick="act({type:'eat'})">Manger</button>
-    </div>
-    <div class="lbl">Proteger un joueur</div>
-    <div class="flex"><input id="pn" class="grow" placeholder="pseudo"><button onclick="cmd('protege '+val('pn')+' start')">Start</button><button onclick="cmd('protege '+val('pn')+' stop')">Stop</button></div>
-    <div class="lbl">Miner</div>
-    <div class="flex"><input id="mb" class="grow" placeholder="bloc ex: diamond_ore"><input id="mq" type="number" value="1" min="1" style="width:70px"><button onclick="cmd('mine '+val('mb')+' '+val('mq'))">Miner</button></div>
-    <div class="lbl">Parler dans le chat du serveur</div>
-    <div class="flex"><input id="ct" class="grow" placeholder="message"><button onclick="act({type:'chat',text:val('ct')});$('ct').value=''">Envoyer</button></div>
-  </div>
-
-  <div class="card"><h2>Listes</h2>
-    <div class="lbl">God</div><div class="badges" id="god"></div>
-    <div class="lbl">Safe (allies)</div><div class="badges" id="safe"></div>
-    <div class="lbl">Kill (cibles traquees)</div><div class="badges" id="kill"></div>
-    <div class="flex"><input id="ln" class="grow" placeholder="pseudo">
-      <button onclick="lst('addSafe')">+ Safe</button><button class="red" onclick="lst('addKill')">+ Kill</button></div>
-    <div class="lbl">Joueurs connectes</div><div id="players"></div>
-  </div>
-
-  <div class="card wide"><h2>Inventaire (clique un objet)</h2>
-    <div class="flex" id="selbar" style="min-height:30px"><span style="color:var(--mute)">Aucun objet selectionne</span></div>
-    <div class="lbl">Armure (tete, torse, jambes, pieds) + seconde main</div><div class="inv" id="armor"></div>
-    <div class="lbl">Sac</div><div class="inv" id="main"></div>
-    <div class="lbl">Barre rapide</div><div class="inv" id="hotbar"></div>
-  </div>
-
-  <div class="card wide"><h2>Logs</h2>
-    <div class="tabs flex" style="margin:0 0 8px">
-      <button class="on" data-f="all">Tout</button><button data-f="combat">Combat</button><button data-f="chat">Chat &amp; serveur</button><button data-f="cmd">Commandes</button><button data-f="bot">Systeme</button>
-    </div>
-    <div id="logs"></div>
-  </div>
+  </main>
 </div>
-
+<div id="toasts"></div>
 <script src="/vendor/three/three.min.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const val = (id) => $(id).value.trim();
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const socket = io();
-let S = null, MAP = null, sel = null, filter = 'all';
+let S = null, MAP = null, SET = null, sel = null, curPage = 'dash';
 
+// ---------- icones ----------
+const ICONS = {
+  activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  crosshair: '<circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/>',
+  terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+  wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+  square: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+  menu: '<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
+  heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+  pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  server: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>',
+  radar: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+  pick: '<path d="M14.5 4.5l5 5"/><path d="M4 20l9-9"/><path d="M12 6c3-3 8-2 8-2s1 5-2 8"/>',
+  play: '<polygon points="5 3 19 12 5 21 5 3"/>',
+  power: '<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>',
+  refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+  sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+};
+document.querySelectorAll('svg[data-i]').forEach((s) => { s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICONS[s.dataset.i] || ''; });
+
+// ---------- utilitaires ----------
+function toast(msg, kind = 'info') {
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = msg;
+  $('toasts').appendChild(t); setTimeout(() => { t.style.opacity = '0'; t.style.transition = '.3s'; setTimeout(() => t.remove(), 300); }, 3800);
+}
 const act = (a) => socket.emit('action', a);
-const cmd = (l) => act({ type: 'cmd', line: l });
-const sendCmd = () => { if (val('cmd')) { cmd(val('cmd')); $('cmd').value = ''; } };
+const cmd = (l) => { if (l && l.trim()) act({ type: 'cmd', line: l }); };
+const conn = (op) => socket.emit('conn', op, () => {});
 const lst = (op) => { if (val('ln')) { act({ type: 'list', op, name: val('ln') }); $('ln').value = ''; } };
-$('cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCmd(); });
-$('ct').addEventListener('keydown', (e) => { if (e.key === 'Enter') { act({ type: 'chat', text: val('ct') }); $('ct').value = ''; } });
+const fmtTime = (t) => { if (t == null) return '-'; const h = Math.floor((t / 1000 + 6) % 24), m = Math.floor(((t % 1000) / 1000) * 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`);
+const noFocus = () => !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+
+// ---------- navigation ----------
+const TITLES = { dash: 'Tableau de bord', view: 'Vue 3D', inv: 'Inventaire', players: 'Joueurs & listes', missions: 'Missions', console: 'Console', conn: 'Connexion & réglages', logs: 'Logs' };
+function showPage(p) {
+  if (!TITLES[p]) p = 'dash';
+  const prev = curPage; curPage = p;
+  document.querySelectorAll('.page').forEach((x) => x.classList.toggle('on', x.id === 'p-' + p));
+  document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('on', x.dataset.page === p));
+  $('title').textContent = TITLES[p]; $('side').classList.remove('open'); history.replaceState(null, '', '#' + p);
+  if (p === 'view') { init3d(); view3dOn(true); } else if (prev === 'view') { view3dOn(false); releaseKeys(); }
+  if (p === 'logs') { unread = 0; $('logBadge').style.display = 'none'; $('logs').scrollTop = 1e9; }
+  if (p === 'console') $('cout').scrollTop = 1e9;
+  if (p === 'conn') refreshTex();
+  if (S) render(S);
+}
+document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page)));
+$('burger').addEventListener('click', () => $('side').classList.toggle('open'));
+
+// ---------- rendu principal ----------
+const KLASS = (n) => (S && S.lists.godList.map((x) => x.toLowerCase()).includes(n.toLowerCase()) ? 'god' : S && S.lists.killList.includes(n.toLowerCase()) ? 'kill' : S && S.lists.safeList.includes(n.toLowerCase()) ? 'safe' : 'player');
 
 function badges(id, arr, cls, removeOp) {
-  $(id).innerHTML = arr.length ? arr.map((n) => `<span class="b ${cls}">${esc(n)}${removeOp ? `<em onclick="act({type:'list',op:'${removeOp}',name:'${esc(n)}'})">&times;</em>` : ''}</span>`).join('') : '<span style="color:#484f58;font-size:.8rem">vide</span>';
-}
-const fmtTime = (t) => { if (t == null) return '-'; const h = Math.floor((t / 1000 + 6) % 24), m = Math.floor(((t % 1000) / 1000) * 60); return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; };
-const fmtDur = (s) => `${Math.floor(s/3600)}h ${Math.floor((s%3600)/60)}m`;
-
-function slotHtml(it, i) {
-  if (!it) return `<div class="slot" data-i="${i}"></div>`;
-  return `<div class="slot ${sel === i ? 'sel' : ''}" data-i="${i}" title="${esc(it.name)} x${it.count}">${esc(it.name.replace(/_/g,' '))}<small>x${it.count}</small>${it.dur != null ? `<div class="d" style="width:${it.dur}%"></div>` : ''}</div>`;
-}
-function grid(id, list, map) { $(id).innerHTML = list.map((i) => slotHtml(map[i], i)).join(''); }
-
-function renderSel(map) {
-  const it = sel != null ? map[sel] : null;
-  if (!it) { sel = null; $('selbar').innerHTML = '<span style="color:var(--mute)">Aucun objet selectionne</span>'; return; }
-  $('selbar').innerHTML = `<b>${esc(it.name)} x${it.count}</b>
-    <button onclick="act({type:'equip',slot:${sel},dest:'hand'})">En main</button>
-    <button onclick="act({type:'equip',slot:${sel},dest:'off-hand'})">Seconde main</button>
-    <button onclick="act({type:'equip',slot:${sel},dest:'auto'})">Equiper (armure)</button>
-    <button class="red" onclick="act({type:'drop',slot:${sel},all:false})">Jeter 1</button>
-    <button class="red" onclick="act({type:'drop',slot:${sel},all:true})">Jeter tout</button>`;
+  $(id).innerHTML = arr.length ? arr.map((n) => `<span class="b ${cls}">${esc(n)}${removeOp ? `<em title="Retirer" onclick="act({type:'list',op:'${removeOp}',name:'${esc(n)}'})">&times;</em>` : ''}</span>`).join('') : '<span class="muted small">vide</span>';
 }
 
-document.addEventListener('click', (e) => {
-  const s = e.target.closest('.slot'); if (!s || s.dataset.i === undefined) return;
-  sel = +s.dataset.i; if (S) render(S);
-});
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('.tabs button').forEach((x) => x.classList.remove('on')); b.classList.add('on');
-  filter = b.dataset.f; applyFilter();
-}));
+function renderConn(c) {
+  const labels = { online: 'En ligne', connecting: 'Connexion en cours…', waiting: 'Nouvelle tentative…', offline: 'Hors ligne', stopped: 'Arrêté' };
+  const dots = ['sDot', 'cDot'];
+  dots.forEach((d) => { $(d).className = 'dot ' + c.state; });
+  $('sTxt').textContent = labels[c.state];
+  $('cState').textContent = labels[c.state];
+  $('cSrv').textContent = `${c.host}:${c.port}`;
+  $('brandName').textContent = c.username || 'Alakata';
+  let sub = '';
+  if (c.state === 'online') sub = `Connecté en tant que ${c.username} (MC ${c.mcVersion || '?'}) sur ${c.host}:${c.port}`;
+  else if (c.state === 'connecting') sub = `Connexion à ${c.host}:${c.port} en version ${c.version}…`;
+  else if (c.state === 'waiting') sub = `Prochaine tentative dans ${Math.max(0, Math.ceil((c.nextAt - Date.now()) / 1000))} s`;
+  else if (c.state === 'stopped') sub = 'Aucune reconnexion tant que tu ne cliques pas sur « Se connecter ».';
+  else sub = 'La reconnexion automatique est désactivée.';
+  $('cSub').textContent = sub;
+  $('cAtt').textContent = c.attempts;
+  $('cErr').textContent = c.lastError || '-';
+  $('bConnect').disabled = c.state === 'connecting' || c.state === 'online';
+  $('bStop').disabled = c.state === 'stopped';
+  if (document.activeElement !== $('autoRe')) $('autoRe').checked = c.autoReconnect;
+}
+setInterval(() => { if (S && S.conn && S.conn.state === 'waiting') renderConn(S.conn); }, 500);
 
 function render(s) {
   S = s;
-  $('dot').className = s.online ? 'on' : '';
-  badges('god', s.lists.godList, 'god'); badges('safe', s.lists.safeList, 'safe', 'removeSafe'); badges('kill', s.lists.killList, 'kill', 'removeKill');
-  if (!s.online) { $('hd').textContent = 'hors ligne - reconnexion automatique...'; return; }
-  $('hd').textContent = `${s.username} - MC ${s.version}`;
-  $('hp').textContent = s.hp.toFixed(1) + ' / 20'; $('hpb').style.width = (s.hp / 20 * 100) + '%';
-  $('food').textContent = s.food + ' / 20'; $('fb').style.width = (s.food / 20 * 100) + '%';
-  $('xp').textContent = s.xp;
-  $('pos').textContent = `${s.pos.x.toFixed(0)}, ${s.pos.y.toFixed(0)}, ${s.pos.z.toFixed(0)}`;
-  $('dim').textContent = `${s.dimension} / ${s.gamemode}`;
-  $('time').textContent = `${fmtTime(s.time)} ${s.raining ? '(pluie)' : ''}`;
-  $('ping').textContent = s.ping != null ? s.ping + ' ms' : '-';
-  $('held').textContent = s.held;
-  $('target').textContent = s.target ? `${s.target} (${s.targetReason})` : 'aucune';
-  $('patrol').textContent = s.patrol || 'off';
-  $('protect').textContent = s.protect || 'off';
-  $('busy').textContent = `${s.mining ? 'mine' : '-'} / ${s.eating ? 'mange' : '-'}`;
-  $('sess').textContent = `${fmtDur(s.stats.uptime)} - ${s.stats.kills} kill(s), ${s.stats.deaths} mort(s)`;
-  $('eff').innerHTML = s.effects.length ? s.effects.map((f) => `<span class="tag">${esc(f.name)} ${f.level} (${f.seconds}s)</span>`).join('') : '<span style="color:#484f58">aucun</span>';
-  $('near').innerHTML = s.nearby.slice(0, 40).map((n) => `<div><span class="k-${n.kind}">${esc(n.name)}</span><span>${n.dist} m</span></div>`).join('') || '<span style="color:#484f58">rien a proximite</span>';
-  $('players').innerHTML = s.online_players.map((p) => `<span class="tag">${esc(p.name)}${p.ping != null ? ' ' + p.ping + 'ms' : ''}</span>`).join('');
+  renderConn(s.conn);
+  badges('lGod', s.lists.godList, 'god'); badges('lSafe', s.lists.safeList, 'safe', 'removeSafe'); badges('lKill', s.lists.killList, 'kill', 'removeKill');
+  if (!s.online) {
+    $('cHp').textContent = '-'; $('cPos').textContent = '-'; $('cPing').textContent = '-';
+    if (curPage === 'players') $('ptable').innerHTML = '<tr><td colspan="4" class="muted">Bot hors ligne</td></tr>';
+    return;
+  }
+  $('cHp').textContent = `${s.hp.toFixed(0)} ♥`;
+  $('cPos').textContent = `${s.pos.x.toFixed(0)}, ${s.pos.y.toFixed(0)}, ${s.pos.z.toFixed(0)}`;
+  $('cPing').textContent = s.ping != null ? s.ping + ' ms' : '-';
 
-  const map = {}; s.slots.forEach((it) => { map[it.slot] = it; });
-  grid('armor', [5, 6, 7, 8, 45], map);
-  grid('main', Array.from({ length: 27 }, (_, i) => 9 + i), map);
-  grid('hotbar', Array.from({ length: 9 }, (_, i) => 36 + i), map);
-  renderSel(map);
-  drawRadar();
+  $('tHp').textContent = s.hp.toFixed(1); $('tHpB').style.width = (s.hp / 20 * 100) + '%';
+  $('tFood').textContent = s.food; $('tFoodB').style.width = (s.food / 20 * 100) + '%';
+  $('tXp').textContent = s.xp; $('tHeld').textContent = 'En main : ' + s.held;
+  $('tWorld').textContent = `${s.dimension} · ${s.gamemode}`; $('tTime').textContent = `${fmtTime(s.time)}${s.raining ? ' · pluie' : ''}`;
+  $('aTarget').textContent = s.target ? `${s.target} (${s.targetReason})` : 'aucune';
+  $('aPatrol').textContent = s.patrol || 'off'; $('aProtect').textContent = s.protect || 'off';
+  $('aBusy').textContent = `${s.mining ? 'mine' : '-'} / ${s.eating ? 'mange' : '-'}`;
+  $('aSess').textContent = `${fmtDur(s.stats.uptime)} · ${s.stats.kills} kill(s) · ${s.stats.deaths} mort(s)`;
+  $('aEff').innerHTML = s.effects.length ? s.effects.map((f) => `<span class="tag">${esc(f.name)} ${f.level} (${f.seconds}s)</span>`).join('') : '<span class="muted small">aucun</span>';
+  $('near').innerHTML = s.nearby.slice(0, 40).map((n) => `<div><span class="k-${n.kind}">${esc(n.name)}</span><span class="muted">${n.dist} m</span></div>`).join('') || '<span class="muted small">rien à proximité</span>';
+  if (curPage === 'dash') drawRadar();
+  if (curPage === 'inv') renderInv(s);
+  if (curPage === 'players') renderPlayers(s);
+  if (curPage !== 'missions') $('plist').innerHTML = s.players.map((p) => `<option value="${esc(p.name)}">`).join('');
+  if (s.time != null) setSky(s.time);
 }
 
+// ---------- radar ----------
 function drawRadar() {
-  const c = $('radar'), g = c.getContext('2d'), W = c.width;
-  g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, W);
+  const c = $('radar'), g = c.getContext && c.getContext('2d'); if (!g) return;
+  const W = c.width; g.fillStyle = '#06080f'; g.fillRect(0, 0, W, W);
   const R = MAP ? MAP.R : 16, cell = W / (R * 2 + 1);
   if (MAP) MAP.rows.forEach((row, z) => row.forEach((col, x) => { if (col) { g.fillStyle = col; g.fillRect(x * cell, z * cell, cell + .5, cell + .5); } }));
   if (!S || !S.online) return;
-  const cx = W / 2, cy = W / 2, colors = { god:'#e3b341', safe:'#3fb950', kill:'#f85149', player:'#ffffff', hostile:'#ff7b72', passive:'#7ee787' };
+  const cx = W / 2, cy = W / 2, colors = { god: '#fbbf24', safe: '#34d399', kill: '#f87171', player: '#ffffff', hostile: '#ff7b72', passive: '#7ee787' };
   S.nearby.forEach((n) => {
     if (Math.abs(n.dx) > R || Math.abs(n.dz) > R) return;
     const x = cx + n.dx * cell, y = cy + n.dz * cell;
     g.beginPath(); g.arc(x, y, n.kind === 'passive' ? 3 : 5, 0, 7); g.fillStyle = colors[n.kind]; g.fill(); g.strokeStyle = '#000'; g.stroke();
-    if (n.kind !== 'passive' && n.kind !== 'hostile') { g.fillStyle = '#fff'; g.font = '10px sans-serif'; g.fillText(n.name, x + 7, y + 3); }
+    if (n.kind !== 'passive' && n.kind !== 'hostile') { g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.fillText(n.name, x + 7, y + 3); }
   });
-  g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fillStyle = '#58a6ff'; g.fill(); g.strokeStyle = '#fff'; g.stroke();
-  g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - Math.sin(S.yaw) * 22, cy - Math.cos(S.yaw) * 22); g.strokeStyle = '#58a6ff'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+  g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fillStyle = '#7c5cff'; g.fill(); g.strokeStyle = '#fff'; g.stroke();
+  g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - Math.sin(S.yaw) * 24, cy - Math.cos(S.yaw) * 24); g.strokeStyle = '#22d3ee'; g.lineWidth = 2.5; g.stroke(); g.lineWidth = 1;
 }
 
-function addLog(e) {
-  const box = $('logs'), d = document.createElement('div');
-  d.className = 'l-' + e.type; d.dataset.t = e.type;
-  d.innerHTML = `<span class="ts">${esc(e.ts)}</span>${esc(e.msg)}`;
-  d.style.display = filter === 'all' || filter === e.type ? '' : 'none';
-  box.appendChild(d); while (box.children.length > 400) box.removeChild(box.firstChild);
-  box.scrollTop = box.scrollHeight;
+// ---------- inventaire ----------
+let invSig = '';
+function slotHtml(it, i, label) {
+  const cls = 'slot' + (sel === i ? ' sel' : '') + (label ? ' eq' : '');
+  if (!it) return `<div class="${cls}" data-i="${i}" ${label ? `data-l="${label}"` : ''}></div>`;
+  const dur = it.dur != null ? `<div class="d"><i style="width:${it.dur}%;background:${it.dur > 50 ? '#34d399' : it.dur > 20 ? '#fbbf24' : '#f87171'}"></i></div>` : '';
+  return `<div class="${cls}" data-i="${i}" ${label ? `data-l="${label}"` : ''} title="${esc(it.name)} x${it.count}"><img src="/itex/${esc(it.name)}.png" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="ft" style="display:none">${esc(it.name.replace(/_/g, ' '))}</div>${it.count > 1 ? `<span class="n">${it.count}</span>` : ''}${dur}</div>`;
 }
-function applyFilter() { [...$('logs').children].forEach((d) => { d.style.display = filter === 'all' || filter === d.dataset.t ? '' : 'none'; }); $('logs').scrollTop = 1e9; }
+function renderInv(s) {
+  const sig = JSON.stringify(s.slots) + '|' + sel;
+  if (sig === invSig) return; invSig = sig;
+  const map = {}; s.slots.forEach((it) => { map[it.slot] = it; });
+  const L = { 5: 'tête', 6: 'torse', 7: 'jambes', 8: 'pieds', 45: 'main 2' };
+  $('armor').innerHTML = [5, 6, 7, 8, 45].map((i) => slotHtml(map[i], i, L[i])).join('');
+  $('main').innerHTML = Array.from({ length: 27 }, (_, k) => slotHtml(map[9 + k], 9 + k)).join('');
+  $('hotbar').innerHTML = Array.from({ length: 9 }, (_, k) => slotHtml(map[36 + k], 36 + k)).join('');
+  const it = sel != null ? map[sel] : null;
+  if (!it) { sel = null; $('selbar').innerHTML = '<span class="muted">Clique un objet pour le gérer</span>'; return; }
+  $('selbar').innerHTML = `<b style="margin-right:6px">${esc(it.name.replace(/_/g, ' '))} ×${it.count}</b>
+    <button class="btn sm" onclick="act({type:'equip',slot:${sel},dest:'hand'})">En main</button>
+    <button class="btn sm" onclick="act({type:'equip',slot:${sel},dest:'off-hand'})">Seconde main</button>
+    <button class="btn sm" onclick="act({type:'equip',slot:${sel},dest:'auto'})">Équiper (armure)</button>
+    <button class="btn sm bad" onclick="act({type:'drop',slot:${sel},all:false})">Jeter 1</button>
+    <button class="btn sm bad" onclick="act({type:'drop',slot:${sel},all:true})">Jeter tout</button>`;
+}
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('#p-inv .slot'); if (!s) return;
+  const i = +s.dataset.i; const has = S && S.slots.some((x) => x.slot === i);
+  sel = has ? (sel === i ? null : i) : null; invSig = ''; if (S) renderInv(S);
+});
 
+// ---------- joueurs ----------
+function renderPlayers(s) {
+  const rows = s.players.filter((p) => p.name !== s.username).map((p) => {
+    const k = KLASS(p.name), n = esc(p.name);
+    const killed = s.lists.killList.includes(p.name.toLowerCase()), safe = s.lists.safeList.includes(p.name.toLowerCase());
+    const isGod = k === 'god';
+    return `<tr><td><b>${n}</b></td><td class="muted">${p.ping != null ? p.ping + ' ms' : '-'}</td><td><span class="b ${k}">${{ god: 'god', kill: 'cible', safe: 'allié', player: 'joueur' }[k]}</span></td>
+      <td><div class="flex" style="gap:5px">${isGod ? '<span class="muted small">protégé</span>' : `
+        <button class="btn sm ${killed ? '' : 'bad'}" onclick="cmd('${killed ? 'pardon' : 'tuer'} ${n}')">${killed ? 'Pardon' : 'Tuer'}</button>
+        <button class="btn sm ${safe ? '' : 'ok'}" onclick="act({type:'list',op:'${safe ? 'removeSafe' : 'addSafe'}',name:'${n}'})">${safe ? 'Retirer allié' : 'Allié'}</button>`}
+        <button class="btn sm" onclick="cmd('protege ${n} start')">Protéger</button>
+        <button class="btn sm" onclick="cmd('suis ${n}')">Suivre</button></div></td></tr>`;
+  });
+  $('ptable').innerHTML = rows.join('') || '<tr><td colspan="4" class="muted">Aucun autre joueur</td></tr>';
+}
 
-// ---- Console ----
+// ---------- missions ----------
+const PDESC = { passif: "N'attaque personne, riposte seulement si on le frappe (sauf alliés).", actif: "Attaque tout joueur qui n'est pas allié.", agressif: "Attaque tout le monde sauf la god liste (défense de base)." };
+let pmode = 'passif';
+$('pmode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pmode = b.dataset.m; [...$('pmode').children].forEach((x) => x.classList.toggle('on', x === b)); $('pdesc').textContent = PDESC[pmode]; });
+function addHere() { if (!S || !S.online) return toast('Bot hors ligne', 'warn'); const p = S.pos; $('pwp').value += `${$('pwp').value && !$('pwp').value.endsWith('\n') ? '\n' : ''}${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(p.z)}`; }
+function startPatrol() {
+  const pts = $('pwp').value.split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter((a) => a.length === 3 && a.every((n) => !isNaN(n)));
+  if (!pts.length) return toast('Ajoute au moins un point (x y z)', 'warn');
+  cmd(`patrouille ${pmode} ${pts.map((a) => a.join(' ')).join(' ')}`); toast(`Patrouille ${pmode} lancée (${pts.length} point${pts.length > 1 ? 's' : ''})`, 'ok');
+}
+
+// ---------- console ----------
 const hist = []; let hi = 0;
 function sendConsole() {
-  const t = val('cin'); if (!t) return;
-  const m = $('cmode').value;
-  if (m === 'srv') act({ type: 'chat', text: '/' + t.replace(/^\//, '') });
-  else if (m === 'bot') act({ type: 'cmd', line: t });
-  else act({ type: 'chat', text: t });
-  const label = m === 'srv' ? '/' + t.replace(/^\//, '') : m === 'bot' ? '!' + t.replace(/^!/, '') : t;
-  const o = $('cout'), d = document.createElement('div'); d.textContent = '> ' + label; o.appendChild(d); o.scrollTop = 1e9;
+  const t = val('cin'); if (!t) return; const m = $('cmode').value;
+  let label;
+  if (m === 'srv') { label = '/' + t.replace(/^\//, ''); act({ type: 'chat', text: label }); }
+  else if (m === 'bot') { label = '!' + t.replace(/^!/, ''); act({ type: 'cmd', line: t }); }
+  else { label = t; act({ type: 'chat', text: t }); }
+  const d = document.createElement('div'); d.className = 'l-cmd'; d.innerHTML = `<span class="ts">&gt;</span>${esc(label)}`; $('cout').appendChild(d); $('cout').scrollTop = 1e9;
   hist.push(t); hi = hist.length; $('cin').value = '';
 }
 function quick(mode, text) { $('cmode').value = mode; $('cin').value = text; sendConsole(); }
@@ -273,73 +615,179 @@ $('cin').addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown' && hist.length) { hi = Math.min(hist.length, hi + 1); $('cin').value = hist[hi] || ''; e.preventDefault(); }
 });
 
+// ---------- connexion & reglages ----------
+$('autoRe').addEventListener('change', (e) => conn(e.target.checked ? 'auto-on' : 'auto-off'));
 
-// ---- Vue 3D ----
-const V = { mode: 'fp', ready: false, pose: null, cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }, az: 0.8, el: 0.5, dist: 9, meshes: [], ents: new Map(), mats: new Map(), proc: new Map(), imgs: new Map() };
-const KCOL = { god: 0xe3b341, safe: 0x3fb950, kill: 0xf85149, player: 0xffffff, hostile: 0xd9362b, passive: 0x7ee787 };
-const SHADE = [0.6, 0.6, 1.0, 0.5, 0.8, 0.8]; // +x -x +y -y +z -z : eclairage facon Minecraft
-const FOLIAGE = '#79c05a', LEAVES = '#5c9a3c', WATER = '#3f76e4';
-
-function init3d() {
-  if (V.ready || typeof THREE === 'undefined') return;
-  const canvas = $('v3d');
-  V.r = new THREE.WebGLRenderer({ canvas, antialias: true });
-  V.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  V.scene = new THREE.Scene();
-  const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256;
-  const sg = sky.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#3f7fd6'); gr.addColorStop(0.55, '#8fbbee'); gr.addColorStop(1, '#c9e0f7');
-  sg.fillStyle = gr; sg.fillRect(0, 0, 2, 256);
-  V.scene.background = new THREE.CanvasTexture(sky);
-  V.scene.fog = new THREE.Fog(0xc4dcf5, 14, 31);
-  V.camera = new THREE.PerspectiveCamera(75, 2, 0.1, 120);
-  V.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(0.4, 1, 0.3); V.scene.add(sun);
-  V.geo = new THREE.BoxGeometry(1, 1, 1);
-  V.me = makeHuman(0x58a6ff, 0xe0b48a);
-  V.scene.add(V.me);
-  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; V.r.setSize(w, h, false); V.camera.aspect = w / h; V.camera.updateProjectionMatrix(); };
-  new ResizeObserver(resize).observe(canvas); resize();
-
-  let drag = false, lx = 0, ly = 0;
-  canvas.addEventListener('mousedown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; });
-  window.addEventListener('mouseup', () => { drag = false; });
-  window.addEventListener('mousemove', (e) => {
-    if (!drag || V.mode !== 'tp') return;
-    V.az -= (e.clientX - lx) * 0.01; V.el = Math.min(1.45, Math.max(-0.3, V.el + (e.clientY - ly) * 0.01)); lx = e.clientX; ly = e.clientY;
+function fillSettings(s) {
+  SET = s;
+  const set = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
+  set('sHost', s.host); set('sPort', s.port); set('sVer', s.version === false ? 'auto' : s.version); set('sUser', s.username);
+  if (document.activeElement !== $('aEn')) $('aEn').checked = s['authme.enabled'];
+  $('aPw').placeholder = s.authmePasswordSet ? '(défini · laisse vide pour ne pas changer)' : 'mot de passe';
+  document.querySelectorAll('[data-s]').forEach((el) => {
+    const k = el.dataset.s; if (document.activeElement === el) return;
+    if (el.type === 'checkbox') el.checked = !!s[k]; else el.value = s[k];
+    if (el.type === 'range') showOut(el);
   });
-  canvas.addEventListener('wheel', (e) => { if (V.mode === 'tp') { V.dist = Math.min(30, Math.max(3, V.dist + e.deltaY * 0.01)); e.preventDefault(); } }, { passive: false });
-  V.ready = true;
-  socket.emit('view', true);
-  fetch('/tex-status').then((r) => r.json()).then((t) => { V.tex = t.ok; $('vtex').textContent = t.ok ? 'Textures : jar Minecraft trouve' : 'Textures : aucun jar Minecraft trouve (mets mcJar dans config.js)'; }).catch(() => {});
-  requestAnimationFrame(loop3d);
 }
-
-function setView(m) { V.mode = m; $('vfp').classList.toggle('on', m === 'fp'); $('vtp').classList.toggle('on', m === 'tp'); }
+function showOut(el) { const o = el.parentElement.querySelector('output'); if (!o) return; const k = el.dataset.s; o.textContent = k === 'reconnectDelay' ? (el.value / 1000) + ' s' : el.value; }
+document.querySelectorAll('[data-s]').forEach((el) => {
+  if (el.type === 'range') el.addEventListener('input', () => showOut(el));
+  el.addEventListener('change', () => {
+    const k = el.dataset.s; const v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+    socket.emit('settings:set', { [k]: v }, (r) => { if (r.errors && Object.keys(r.errors).length) toast('Valeur refusée : ' + Object.keys(r.errors).join(', '), 'bad'); });
+  });
+});
+function saveServer(reco) {
+  const patch = { host: val('sHost'), port: Number(val('sPort')), version: val('sVer') || 'auto', username: val('sUser') };
+  socket.emit('settings:set', patch, (r) => {
+    const bad = Object.keys(r.errors || {});
+    if (bad.length) return toast('Champs invalides : ' + bad.join(', '), 'bad');
+    toast(reco ? 'Adresse enregistrée, reconnexion…' : 'Adresse enregistrée', 'ok');
+    if (reco) conn('reconnect');
+  });
+}
+function saveAuth() {
+  const patch = { 'authme.enabled': $('aEn').checked }; if ($('aPw').value) patch['authme.password'] = $('aPw').value;
+  socket.emit('settings:set', patch, (r) => { if (Object.keys(r.errors || {}).length) return toast('Mot de passe invalide', 'bad'); $('aPw').value = ''; toast('Connexion enregistrée', 'ok'); });
+}
+function testSrv() {
+  $('tres').innerHTML = '<div class="res">Test en cours…</div>';
+  socket.emit('server:test', { host: val('sHost'), port: Number(val('sPort')) }, (r) => {
+    if (!r.ok) { $('tres').innerHTML = `<div class="res ko"><b>Injoignable</b> — ${esc(r.error || 'erreur')}${r.ip ? `<br><span class="muted small">IP résolue : ${esc(r.ip)}</span>` : ''}<br><span class="muted small">Si tu es sur un hébergeur avec anti-DDoS, l'IP du bot est peut-être filtrée.</span></div>`; return; }
+    const sv = (String(r.version || '').match(/\d+(\.\d+){1,2}/) || [''])[0]; const mine = val('sVer');
+    const warn = sv && mine && mine !== 'auto' && sv !== mine ? `<br><span style="color:var(--warn)">⚠ Le serveur est en <b>${esc(sv)}</b> mais le bot est réglé sur <b>${esc(mine)}</b> : il faudra ViaBackwards, ou une version compatible.</span>` : '';
+    $('tres').innerHTML = `<div class="res ok"><b>Serveur joignable</b> · ${r.latency} ms<br>Version : <b>${esc(r.version || '?')}</b> (protocole ${r.protocol || '?'})<br>Joueurs : ${r.players ? r.players.online + ' / ' + r.players.max : '?'}<br>IP : ${esc(r.ip || '?')}<br><span class="muted small">${esc(r.motd || '')}</span>${warn}</div>`;
+  });
+}
 
 // ---------- textures ----------
-const hex = (c) => '#' + c.toString(16).padStart(6, '0');
-
-function procTexture(color) { // texture pixel procedurale (secours si pas de jar)
-  if (V.proc.has(color)) return V.proc.get(color);
-  const c = document.createElement('canvas'); c.width = c.height = 16;
-  const g = c.getContext('2d'), base = new THREE.Color(color);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const k = 0.84 + Math.random() * 0.26;
-    g.fillStyle = `rgb(${Math.min(255, base.r * 255 * k) | 0},${Math.min(255, base.g * 255 * k) | 0},${Math.min(255, base.b * 255 * k) | 0})`;
-    g.fillRect(x, y, 1, 1);
-  }
-  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter;
-  V.proc.set(color, t); return t;
+function refreshTex() {
+  fetch('/tex-status').then((r) => r.json()).then((t) => {
+    $('xSrc').textContent = t.ok ? t.sources.join(' › ') : 'aucune (textures procédurales)';
+    $('vtex').textContent = t.ok ? 'Textures : ' + t.sources[0] : 'Textures procédurales';
+  }).catch(() => {});
+}
+function texAct(a) {
+  fetch('/textures/' + a, { method: 'POST' }).then((r) => r.json()).then(() => { refreshTex(); toast(a === 'reload' ? 'Textures rechargées — recharge la page pour les voir' : 'Import retiré', 'ok'); }).catch(() => toast('Échec', 'bad'));
+}
+function upTex(file) {
+  if (!file) return;
+  const x = new XMLHttpRequest(); x.open('POST', '/upload-textures');
+  $('xProg').style.display = 'block'; $('xBar').style.width = '0'; $('xRes').innerHTML = '';
+  x.upload.onprogress = (e) => { if (e.lengthComputable) $('xBar').style.width = (e.loaded / e.total * 100) + '%'; };
+  x.onload = () => {
+    let r = {}; try { r = JSON.parse(x.responseText); } catch { /* ignore */ }
+    if (x.status === 200 && r.ok) { $('xRes').innerHTML = '<div class="res ok">Textures importées. <a href="" style="color:var(--a2)">Recharger la page</a> pour les appliquer.</div>'; toast('Textures importées', 'ok'); refreshTex(); }
+    else $('xRes').innerHTML = '<div class="res ko">Fichier refusé : il doit contenir <code>assets/minecraft/textures/block/</code> (un .jar Minecraft ou un resource pack .zip).</div>';
+    $('xProg').style.display = 'none'; $('xFile').value = '';
+  };
+  x.onerror = () => { $('xRes').innerHTML = '<div class="res ko">Envoi impossible.</div>'; $('xProg').style.display = 'none'; };
+  x.send(file);
 }
 
+// ---------- logs ----------
+const LOGS = []; let filter = 'all', query = '', unread = 0;
+const match = (e) => (filter === 'all' || e.type === filter) && (!query || e.msg.toLowerCase().includes(query));
+const line = (e) => { const d = document.createElement('div'); d.className = 'l-' + e.type; d.innerHTML = `<span class="ts">${esc(e.ts)}</span>${esc(e.msg)}`; return d; };
+function trim(box, n) { while (box.children.length > n) box.removeChild(box.firstChild); }
+function addLog(e, silent) {
+  LOGS.push(e); if (LOGS.length > 1500) LOGS.shift();
+  if (match(e)) { const b = $('logs'); const stick = b.scrollTop + b.clientHeight > b.scrollHeight - 40; b.appendChild(line(e)); trim(b, 500); if (stick) b.scrollTop = 1e9; }
+  const r = $('recent'); r.appendChild(line(e)); trim(r, 14); r.scrollTop = 1e9;
+  if (e.type === 'chat' || e.type === 'cmd') { const c = $('cout'); c.appendChild(line(e)); trim(c, 400); c.scrollTop = 1e9; }
+  if (silent) return;
+  if (curPage !== 'logs') { unread++; $('logBadge').textContent = unread > 99 ? '99+' : unread; $('logBadge').style.display = 'inline'; }
+  if (e.type === 'bot') { if (/Expulse|Erreur|Exception/.test(e.msg)) toast(esc(e.msg), 'bad'); else if (/Connecte en tant/.test(e.msg)) toast('Bot connecté ✔', 'ok'); else if (/Mort/.test(e.msg)) toast('Le bot est mort', 'warn'); }
+  else if (e.type === 'combat') { if (/eliminee/.test(e.msg)) toast(esc(e.msg), 'ok'); else if (/engage/.test(e.msg)) toast(esc(e.msg), 'warn'); }
+}
+function redoLogs() { const b = $('logs'); b.innerHTML = ''; LOGS.filter(match).slice(-500).forEach((e) => b.appendChild(line(e))); b.scrollTop = 1e9; }
+$('fchips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; [...$('fchips').children].forEach((x) => x.classList.toggle('on', x === b)); redoLogs(); });
+$('lsearch').addEventListener('input', (e) => { query = e.target.value.toLowerCase(); redoLogs(); });
+function clearLogs() { LOGS.length = 0; $('logs').innerHTML = ''; $('recent').innerHTML = ''; $('cout').innerHTML = ''; }
+function exportLogs() {
+  const txt = LOGS.map((e) => `[${e.ts}][${e.type}] ${e.msg}`).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = `alakata-logs-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.txt`; a.click();
+}
+
+// =====================================================================
+//  VUE 3D (three.js) : textures du dossier / jar importe, eclairage MC, jour/nuit, personnages
+// =====================================================================
+const V = { mode: 'fp', ready: false, pose: null, cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }, az: 0.8, el: 0.5, dist: 9, meshes: [], ents: new Map(), mats: new Map(), proc: new Map(), imgs: new Map(), f: 1, sky: '' };
+const KCOL = { god: 0xfbbf24, safe: 0x34d399, kill: 0xf87171, player: 0xffffff, hostile: 0xd9362b, passive: 0x7ee787 };
+const SHADE = [0.6, 0.6, 1.0, 0.5, 0.8, 0.8]; // +x -x +y -y +z -z : eclairage facon Minecraft
+const FOLIAGE = '#79c05a', LEAVES = '#5c9a3c', WATER = '#3f76e4';
+const SKY = {
+  day: { stops: [[0, '#3f7fd6'], [0.55, '#8fbbee'], [1, '#c9e0f7']], fog: 0xc4dcf5, hemi: 0.9, sun: 0.55, f: 1 },
+  dusk: { stops: [[0, '#2b2f6b'], [0.55, '#c0623f'], [1, '#f0b27a']], fog: 0xd08a5c, hemi: 0.65, sun: 0.3, f: 0.78 },
+  night: { stops: [[0, '#04060f'], [0.6, '#0a1230'], [1, '#16224a']], fog: 0x0a1230, hemi: 0.32, sun: 0.08, f: 0.4 },
+};
+
+function init3d() {
+  if (V.ready) return;
+  try {
+    if (typeof THREE === 'undefined') throw new Error('three.js introuvable');
+    const canvas = $('v3d');
+    V.r = new THREE.WebGLRenderer({ canvas, antialias: true });
+    V.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    V.scene = new THREE.Scene();
+    V.scene.fog = new THREE.Fog(0xc4dcf5, 14, 31);
+    V.camera = new THREE.PerspectiveCamera(75, 2, 0.1, 120);
+    V.hemi = new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.9); V.scene.add(V.hemi);
+    V.sun = new THREE.DirectionalLight(0xffffff, 0.55); V.sun.position.set(0.4, 1, 0.3); V.scene.add(V.sun);
+    V.geo = new THREE.BoxGeometry(1, 1, 1);
+    V.me = makeHuman(0x7c5cff, 0xe0b48a); V.scene.add(V.me);
+    const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; V.r.setSize(w, h, false); V.camera.aspect = w / h; V.camera.updateProjectionMatrix(); };
+    new ResizeObserver(resize).observe(canvas); resize();
+
+    let drag = false, lx = 0, ly = 0;
+    canvas.addEventListener('mousedown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; canvas.focus(); });
+    window.addEventListener('mouseup', () => { drag = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!drag || V.mode !== 'tp') return;
+      V.az -= (e.clientX - lx) * 0.01; V.el = Math.min(1.45, Math.max(-0.3, V.el + (e.clientY - ly) * 0.01)); lx = e.clientX; ly = e.clientY;
+    });
+    canvas.addEventListener('wheel', (e) => { if (V.mode === 'tp') { V.dist = Math.min(30, Math.max(3, V.dist + e.deltaY * 0.01)); e.preventDefault(); } }, { passive: false });
+    V.ready = true; V.sky = ''; if (S && S.time != null) setSky(S.time); else setSky(6000);
+    requestAnimationFrame(loop3d);
+  } catch (err) { $('vinfo').textContent = '3D indisponible : ' + err.message; }
+}
+function view3dOn(on) { socket.emit('view', on); if (on && V.ready) window.dispatchEvent(new Event('resize')); }
+
+$('vseg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; V.mode = b.dataset.m; [...$('vseg').children].forEach((x) => x.classList.toggle('on', x === b)); });
+
+// ---- ciel / lumiere ----
+function skyTex(stops) {
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  stops.forEach(([p, col]) => gr.addColorStop(p, col)); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); return new THREE.CanvasTexture(c);
+}
+function setSky(t) {
+  if (!V.ready) return;
+  const k = (t >= 12000 && t < 13500) || t >= 22500 ? 'dusk' : t >= 13500 ? 'night' : 'day';
+  if (V.sky === k) return; V.sky = k; const c = SKY[k];
+  if (!c.tex) c.tex = skyTex(c.stops);
+  V.scene.background = c.tex; V.scene.fog.color.setHex(c.fog); V.hemi.intensity = c.hemi; V.sun.intensity = c.sun; V.f = c.f;
+  for (const arr of V.mats.values()) arr.forEach((m) => m.color.copy(m.userData.base).multiplyScalar(V.f));
+}
+function paint(mat, color) { mat.userData.base = color.clone(); mat.color.copy(color).multiplyScalar(V.f); }
+
+// ---- textures ----
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+function procTexture(color) { // texture pixel procedurale (secours si aucune source de textures)
+  if (V.proc.has(color)) return V.proc.get(color);
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), base = new THREE.Color(color);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const k = 0.84 + Math.random() * 0.26;
+    g.fillStyle = `rgb(${Math.min(255, base.r * 255 * k) | 0},${Math.min(255, base.g * 255 * k) | 0},${Math.min(255, base.b * 255 * k) | 0})`; g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; V.proc.set(color, t); return t;
+}
 function loadImg(name) {
   if (V.imgs.has(name)) return V.imgs.get(name);
   const p = new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `/tex/${name}.png`; });
   V.imgs.set(name, p); return p;
 }
 async function firstImg(names) { for (const n of names) { const i = await loadImg(n); if (i) return i; } return null; }
-
 function chainFor(name, face) {
   if (name === 'water') return ['water_still'];
   if (name === 'lava') return ['lava_still'];
@@ -355,114 +803,84 @@ function tintFor(name, face) {
   if (name === 'water') return WATER;
   return '#ffffff';
 }
-
 async function applyReal(mat, name, face, shade) {
   const img = await firstImg(chainFor(name, face));
   if (!img) return;
   let source = img;
-  if (name === 'grass_block' && face === 'side') { // dessus herbeux du cote, teinte
+  if (name === 'grass_block' && face === 'side') { // frange herbeuse du cote, teintee
     const ov = await loadImg('grass_block_side_overlay');
     if (ov) {
-      const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
-      g.drawImage(img, 0, 0, 16, 16);
+      const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 16, 16);
       const t = document.createElement('canvas'); t.width = t.height = 16; const tg = t.getContext('2d');
       tg.drawImage(ov, 0, 0, 16, 16); tg.globalCompositeOperation = 'multiply'; tg.fillStyle = FOLIAGE; tg.fillRect(0, 0, 16, 16);
-      tg.globalCompositeOperation = 'destination-in'; tg.drawImage(ov, 0, 0, 16, 16);
-      g.drawImage(t, 0, 0); source = c;
+      tg.globalCompositeOperation = 'destination-in'; tg.drawImage(ov, 0, 0, 16, 16); g.drawImage(t, 0, 0); source = c;
     }
   }
-  const tex = new THREE.Texture(source); tex.needsUpdate = true;
-  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestMipmapLinearFilter;
-  if (name === 'water' || name === 'lava') { const frames = Math.max(1, Math.floor(img.height / img.width)); tex.repeat.set(1, 1 / frames); tex.offset.y = 1 - 1 / frames; }
-  mat.map = tex; mat.color = new THREE.Color(tintFor(name, face)).multiplyScalar(shade); mat.needsUpdate = true;
+  const tex = new THREE.Texture(source); tex.needsUpdate = true; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestMipmapLinearFilter;
+  if (name === 'water' || name === 'lava') { const fr = Math.max(1, Math.floor(img.height / img.width)); tex.repeat.set(1, 1 / fr); tex.offset.y = 1 - 1 / fr; }
+  mat.map = tex; paint(mat, new THREE.Color(tintFor(name, face)).multiplyScalar(shade)); mat.needsUpdate = true;
 }
-
 function materialsFor(t) {
   if (V.mats.has(t.name)) return V.mats.get(t.name);
-  const faces = ['side', 'side', 'top', 'bottom', 'side', 'side'];
-  const arr = faces.map((face, i) => {
-    const m = new THREE.MeshBasicMaterial({ map: procTexture(t.color), color: new THREE.Color(1, 1, 1).multiplyScalar(SHADE[i]) });
-    if (t.name === 'water') { m.transparent = true; m.opacity = 0.72; m.depthWrite = false; }
-    else if (/glass/.test(t.name)) { m.transparent = true; m.opacity = 0.55; }
-    applyReal(m, t.name, face, SHADE[i]);
-    return m;
+  const arr = ['side', 'side', 'top', 'bottom', 'side', 'side'].map((face, i) => {
+    const m = new THREE.MeshBasicMaterial({ map: procTexture(t.color) }); paint(m, new THREE.Color(1, 1, 1).multiplyScalar(SHADE[i]));
+    if (t.name === 'water') { m.transparent = true; m.opacity = 0.72; m.depthWrite = false; } else if (/glass/.test(t.name)) { m.transparent = true; m.opacity = 0.55; }
+    applyReal(m, t.name, face, SHADE[i]); return m;
   });
   V.mats.set(t.name, arr); return arr;
 }
 
-// ---------- monde ----------
+// ---- monde ----
 function buildVoxels(msg) {
-  const a = new Int8Array(msg.buf instanceof ArrayBuffer ? msg.buf : (msg.buf.buffer || msg.buf));
-  const n = a.length / 4;
+  const a = new Int8Array(msg.buf instanceof ArrayBuffer ? msg.buf : (msg.buf.buffer || msg.buf)); const n = a.length / 4;
   V.meshes.forEach((m) => { V.scene.remove(m); m.dispose(); }); V.meshes = [];
-  const count = new Array(msg.types.length).fill(0);
-  for (let i = 0; i < n; i++) count[a[i * 4 + 3]]++;
+  const count = new Array(msg.types.length).fill(0); for (let i = 0; i < n; i++) count[a[i * 4 + 3]]++;
   const meshes = msg.types.map((t, k) => (count[k] ? new THREE.InstancedMesh(V.geo, materialsFor(t), count[k]) : null));
   const idx = new Array(msg.types.length).fill(0), m4 = new THREE.Matrix4();
-  for (let i = 0; i < n; i++) {
-    const k = a[i * 4 + 3];
-    m4.setPosition(msg.origin.x + a[i * 4] + 0.5, msg.origin.y + a[i * 4 + 1] + 0.5, msg.origin.z + a[i * 4 + 2] + 0.5);
-    meshes[k].setMatrixAt(idx[k]++, m4);
-  }
+  for (let i = 0; i < n; i++) { const k = a[i * 4 + 3]; m4.setPosition(msg.origin.x + a[i * 4] + 0.5, msg.origin.y + a[i * 4 + 1] + 0.5, msg.origin.z + a[i * 4 + 2] + 0.5); meshes[k].setMatrixAt(idx[k]++, m4); }
   meshes.forEach((m, k) => { if (m) { m.instanceMatrix.needsUpdate = true; if (msg.types[k].name === 'water') m.renderOrder = 2; V.scene.add(m); V.meshes.push(m); } });
-  $('vinfo').textContent = `${n} blocs visibles, ${msg.types.length} types`;
+  $('vinfo').textContent = `${n} blocs · ${msg.types.length} types`;
 }
 
-// ---------- personnages ----------
+// ---- personnages ----
 function makeHuman(body, skin) {
   const g = new THREE.Group();
-  const mk = (w, h, d, col, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, 0); g.add(m); return m; };
-  mk(0.5, 0.5, 0.5, skin, 0, 1.55);
-  mk(0.5, 0.75, 0.26, body, 0, 0.98);
+  const mk = (w, h, d, col, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, 0); g.add(m); };
+  mk(0.5, 0.5, 0.5, skin, 0, 1.55); mk(0.5, 0.75, 0.26, body, 0, 0.98);
   const legs = new THREE.Color(body).multiplyScalar(0.55).getHex();
-  mk(0.24, 0.7, 0.24, legs, -0.13, 0.35); mk(0.24, 0.7, 0.24, legs, 0.13, 0.35);
-  mk(0.2, 0.7, 0.2, body, -0.37, 0.98); mk(0.2, 0.7, 0.2, body, 0.37, 0.98);
+  mk(0.24, 0.7, 0.24, legs, -0.13, 0.35); mk(0.24, 0.7, 0.24, legs, 0.13, 0.35); mk(0.2, 0.7, 0.2, body, -0.37, 0.98); mk(0.2, 0.7, 0.2, body, 0.37, 0.98);
   return g;
 }
-
 function nameSprite(text, color) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const g = c.getContext('2d'); g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
-  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 8, 256, 48);
-  g.fillStyle = hex(color); g.fillText(text.slice(0, 16), 128, 44);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false }));
-  sp.scale.set(2.2, 0.55, 1); return sp;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 8, 256, 48); g.fillStyle = hex(color); g.fillText(text.slice(0, 16), 128, 44);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false })); sp.scale.set(2.2, 0.55, 1); return sp;
 }
-
 function syncEntities(list) {
   const seen = new Set();
   for (const e of list) {
-    seen.add(e.id);
-    let o = V.ents.get(e.id);
+    seen.add(e.id); let o = V.ents.get(e.id);
     if (!o) {
-      const color = KCOL[e.kind] || 0xffffff;
-      let obj, off = 0;
-      if (e.kind === 'passive') {
-        const h = Math.min(e.h, 1.3);
-        obj = new THREE.Mesh(new THREE.BoxGeometry(0.7, h, 0.9), new THREE.MeshLambertMaterial({ color })); off = h / 2;
-      } else {
-        obj = makeHuman(e.kind === 'hostile' ? 0x4a7a3a : color, e.kind === 'hostile' ? 0x6fa05a : 0xe0b48a);
-        if (e.kind !== 'hostile') { const sp = nameSprite(e.name, color); sp.position.y = 2.3; obj.add(sp); }
-      }
+      const color = KCOL[e.kind] || 0xffffff; let obj, off = 0;
+      if (e.kind === 'passive') { const h = Math.min(e.h, 1.3); obj = new THREE.Mesh(new THREE.BoxGeometry(0.7, h, 0.9), new THREE.MeshLambertMaterial({ color })); off = h / 2; }
+      else { obj = makeHuman(e.kind === 'hostile' ? 0x4a7a3a : color, e.kind === 'hostile' ? 0x6fa05a : 0xe0b48a); if (e.kind !== 'hostile') { const sp = nameSprite(e.name, color); sp.position.y = 2.3; obj.add(sp); } }
       o = { mesh: obj, off }; V.scene.add(obj); V.ents.set(e.id, o); obj.position.set(e.x, e.y + off, e.z);
     }
     o.tx = e.x; o.ty = e.y + o.off; o.tz = e.z;
   }
   for (const [id, o] of V.ents) if (!seen.has(id)) { V.scene.remove(o.mesh); V.ents.delete(id); }
 }
-
 const lerpAng = (a, b, t) => { const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * t; };
 
 function loop3d() {
   requestAnimationFrame(loop3d);
+  if (curPage !== 'view' || !V.ready) return;
   if (!V.pose) { V.r.render(V.scene, V.camera); return; }
   const p = V.pose, c = V.cam;
   if (!V.init) { Object.assign(c, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }); V.init = true; }
-  c.x += (p.x - c.x) * 0.25; c.y += (p.y - c.y) * 0.25; c.z += (p.z - c.z) * 0.25;
-  c.yaw = lerpAng(c.yaw, p.yaw, 0.3); c.pitch += (p.pitch - c.pitch) * 0.3;
+  c.x += (p.x - c.x) * 0.25; c.y += (p.y - c.y) * 0.25; c.z += (p.z - c.z) * 0.25; c.yaw = lerpAng(c.yaw, p.yaw, 0.3); c.pitch += (p.pitch - c.pitch) * 0.3;
   for (const o of V.ents.values()) { o.mesh.position.x += (o.tx - o.mesh.position.x) * 0.25; o.mesh.position.y += (o.ty - o.mesh.position.y) * 0.25; o.mesh.position.z += (o.tz - o.mesh.position.z) * 0.25; }
   V.me.position.set(c.x, c.y, c.z); V.me.rotation.y = c.yaw + Math.PI; V.me.visible = V.mode === 'tp';
-
   const eye = { x: c.x, y: c.y + 1.62, z: c.z };
   if (V.mode === 'fp') {
     V.camera.position.set(eye.x, eye.y, eye.z);
@@ -474,15 +892,42 @@ function loop3d() {
   V.r.render(V.scene, V.camera);
 }
 
+// ---- commandes manuelles (croix + clavier) ----
+const held = new Set();
+function ctl(dir, on) { if (on === held.has(dir)) return; on ? held.add(dir) : held.delete(dir); act({ type: 'ctl', dir, on }); }
+function releaseKeys() { [...held].forEach((d) => ctl(d, false)); document.querySelectorAll('.hud button.hold,.hud2 button.hold').forEach((b) => b.classList.remove('hold')); }
+document.querySelectorAll('.hud button[data-d],.hud2 button[data-d]').forEach((b) => {
+  const d = b.dataset.d;
+  const down = (e) => { e.preventDefault(); b.classList.add('hold'); ctl(d, true); };
+  const up = () => { b.classList.remove('hold'); ctl(d, false); };
+  b.addEventListener('pointerdown', down); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, up));
+});
+const KEYS = { w: 'forward', z: 'forward', s: 'back', a: 'left', q: 'left', d: 'right', ' ': 'jump', Shift: 'sneak', r: 'sprint' };
+window.addEventListener('keydown', (e) => {
+  if (curPage !== 'view' || !noFocus()) return;
+  if (e.key === 'ArrowLeft') act({ type: 'look', dyaw: 0.14 }); else if (e.key === 'ArrowRight') act({ type: 'look', dyaw: -0.14 });
+  else if (e.key === 'ArrowUp') act({ type: 'look', dpitch: 0.1 }); else if (e.key === 'ArrowDown') act({ type: 'look', dpitch: -0.1 });
+  else if (KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]) { ctl(KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key], true); } else return;
+  e.preventDefault();
+});
+window.addEventListener('keyup', (e) => { const d = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (d) ctl(d, false); });
+window.addEventListener('blur', releaseKeys);
+
+// =====================================================================
+//  Evenements socket
+// =====================================================================
+socket.on('state', render);
+socket.on('settings', fillSettings);
+socket.on('map', (m) => { MAP = m; if (curPage === 'dash') drawRadar(); });
+socket.on('history', (h) => { LOGS.length = 0; ['logs', 'recent', 'cout'].forEach((id) => { $(id).innerHTML = ''; }); h.forEach((e) => addLog(e, true)); });
+socket.on('log', addLog);
 socket.on('voxels', (m) => { if (V.ready) buildVoxels(m); });
 socket.on('pose', (p) => { V.pose = p; if (V.ready) syncEntities(p.ents); });
-socket.on('connect', () => { if (V.ready) socket.emit('view', true); });
-init3d();
+socket.on('connect', () => { if (curPage === 'view') socket.emit('view', true); });
+socket.on('disconnect', () => toast('Panel déconnecté du serveur', 'bad'));
 
-socket.on('state', render);
-socket.on('map', (m) => { MAP = m; drawRadar(); });
-socket.on('history', (h) => { $('logs').innerHTML = ''; h.forEach(addLog); });
-socket.on('log', addLog);
+refreshTex();
+showPage((location.hash || '#dash').slice(1));
 </script>
 </body>
 </html>

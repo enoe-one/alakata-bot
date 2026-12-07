@@ -22,6 +22,10 @@ module.exports = {
   prefix: '!',                                   // pas "/" : le serveur l'intercepte
   replyMode: env.REPLY_MODE || 'whisper',        // 'whisper' ou 'chat'
 
+  // Reconnexion automatique (modifiable depuis le panel)
+  autoReconnect: env.AUTO_RECONNECT !== 'false',
+  reconnectDelay: Number(env.RECONNECT_DELAY) || 8000,
+
   // ─── LISTES ───────────────────────────────────────────────
   godList: list(env.GOD_LIST, ['enoe_one', 'g0dguy', 'Tyty49', 'Smilgent']),
 
@@ -51,6 +55,8 @@ module.exports = {
   // Textures de la vue 3D : lues dans ton Minecraft installe (detection auto en local).
   // Sur Railway il n'y a pas de Minecraft : textures procedurales.
   mcJar: env.MC_JAR || '',
+  // Dossier de textures a importer (voir textures/LISEZMOI.txt). Defaut : ./textures
+  texturesDir: env.TEXTURES_DIR || '',
 
   // Dossier de sauvegarde des listes safe/kill (sur Railway : un Volume, ex. /data)
   dataDir: env.DATA_DIR || '',
