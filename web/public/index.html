@@ -94,6 +94,12 @@ label.f input,label.f select{text-transform:none;letter-spacing:0;font-weight:40
 .seg{display:inline-flex;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:11px;padding:3px}
 .seg button{background:none;border:0;color:var(--mute);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:.84rem;font-weight:600}
 .seg button.on{background:var(--grad);color:#fff}
+
+.grp{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 14px;background:rgba(255,255,255,.02)}
+.grp>summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:.88rem;list-style:none;display:flex;justify-content:space-between;align-items:center;color:var(--txt)}
+.grp>summary::-webkit-details-marker{display:none}.grp>summary::after{content:"\25BE";color:var(--mute)}.grp[open]>summary::after{content:"\25B4"}
+.grp .sw:last-child,.grp .rng:last-child{border-bottom:0}
+.hid{display:none!important}
 .sw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:12px}
 .sw:last-child{border:0}.sw small{display:block;color:var(--mute);font-size:.76rem}
 .sw input[type=checkbox]{appearance:none;width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:.2s;flex:none;border:0;padding:0}
@@ -208,10 +214,15 @@ canvas#radar{display:block;width:100%;max-width:340px;margin:0 auto;border-radiu
               <div class="row"><span>Cible</span><span id="aTarget">-</span></div>
               <div class="row"><span>Patrouille</span><span id="aPatrol">-</span></div>
               <div class="row"><span>Protection</span><span id="aProtect">-</span></div>
+              <div class="row"><span>Suivi</span><span id="aFollow">-</span></div>
               <div class="row"><span>Minage / repas</span><span id="aBusy">-</span></div>
+              <div class="row"><span>Mode de combat</span><span id="aCombat">-</span></div>
+              <div class="row"><span>Bouclier</span><span id="aShield">-</span></div>
+              <div class="row"><span>&Eacute;lytres</span><span id="aElytra">-</span></div>
               <div class="row"><span>Session</span><span id="aSess">-</span></div>
               <div class="lbl">Effets actifs</div><div id="aEff"></div>
             </div>
+            <div class="card"><h2><svg class="i" data-i="shield"></svg>&Eacute;quipement utile</h2><div id="gearTags"></div></div>
             <div class="card"><h2><svg class="i" data-i="zap"></svg>Actions rapides</h2>
               <div class="flex">
                 <button class="btn" onclick="cmd('viens')">Viens</button>
@@ -288,12 +299,20 @@ canvas#radar{display:block;width:100%;max-width:340px;margin:0 auto;border-radiu
               <datalist id="plist"></datalist>
             </div>
             <div class="card"><h2><svg class="i" data-i="pick"></svg>Minage</h2>
-              <div class="flex"><input id="mb" class="grow" placeholder="bloc, ex : diamond_ore" list="blocks"><input id="mq" type="number" value="1" min="1" style="width:80px"><button class="btn pri" onclick="cmd('mine '+val('mb')+' '+val('mq'))">Miner</button></div>
-              <datalist id="blocks"><option value="diamond_ore"><option value="deepslate_diamond_ore"><option value="iron_ore"><option value="coal_ore"><option value="gold_ore"><option value="copper_ore"><option value="redstone_ore"><option value="lapis_ore"><option value="emerald_ore"><option value="oak_log"><option value="stone"><option value="cobblestone"><option value="sand"><option value="obsidian"></datalist>
+              <div class="flex"><input id="mb" class="grow" placeholder="ex : diamant, fer, bois, diamond_ore" list="blocks"><input id="mq" type="number" value="1" min="1" style="width:80px"><button class="btn pri" onclick="cmd('mine '+val('mb')+' '+val('mq'))">Miner</button><button class="btn" title="Mine jusqu'&agrave; ce que l'inventaire soit plein" onclick="cmd('mine '+val('mb')+' tout')">Tout</button></div>
+              <datalist id="blocks"><option value="diamond_ore"><option value="deepslate_diamond_ore"><option value="iron_ore"><option value="coal_ore"><option value="gold_ore"><option value="copper_ore"><option value="redstone_ore"><option value="lapis_ore"><option value="emerald_ore"><option value="oak_log"><option value="stone"><option value="cobblestone"><option value="sand"><option value="obsidian"><option value="diamant"><option value="fer"><option value="charbon"><option value="or"><option value="cuivre"><option value="bois"></datalist>
+              <p class="small muted" style="margin-top:10px">Comprend les noms fran&ccedil;ais et les variantes <i>deepslate</i>. Sans minerai en vue, il descend au bon niveau et creuse des galeries (&eacute;vite lave et eau). Il suit les filons, ram&egrave;ne les objets, jette la roche quand l'inventaire se remplit et change d'outil avant qu'il ne casse. Il lui faut la bonne pioche.</p>
+              <div class="small" id="mstat" style="margin-top:6px;color:var(--a2)"></div>
+            </div>
+            <div class="card"><h2><svg class="i" data-i="zap"></svg>Vol en &eacute;lytres</h2>
+              <div class="flex"><input id="fx" type="number" placeholder="x" style="width:90px"><input id="fy" type="number" placeholder="y" style="width:90px"><input id="fz" type="number" placeholder="z" style="width:90px"><button class="btn pri" onclick="cmd('vole '+val('fx')+' '+val('fy')+' '+val('fz'))">Voler</button><button class="btn bad" onclick="cmd('atterris')">Atterrir</button></div>
+              <p class="small muted" style="margin-top:10px">D&eacute;colle, monte avec des feux d'artifice, contourne les obstacles et se pose en douceur. Il lui faut des &eacute;lytres, des feux d'artifice et un ciel d&eacute;gag&eacute;. Il les utilise aussi pour poursuivre une cible lointaine et comme parachute en cas de chute.</p>
+              <div class="small" id="fstat" style="margin-top:6px;color:var(--a2)"></div>
             </div>
             <div class="card"><h2><svg class="i" data-i="pin"></svg>D&eacute;placement</h2>
               <div class="flex"><input id="gx" type="number" placeholder="x" style="width:90px"><input id="gy" type="number" placeholder="y" style="width:90px"><input id="gz" type="number" placeholder="z" style="width:90px"><button class="btn pri" onclick="cmd('goto '+val('gx')+' '+val('gy')+' '+val('gz'))">Aller</button></div>
-              <div class="flex" style="margin-top:10px"><input id="fn" class="grow" placeholder="suivre un joueur" list="plist"><button class="btn" onclick="cmd('suis '+val('fn'))">Suivre</button><button class="btn" onclick="cmd('viens')">Vers moi</button></div>
+              <div class="flex" style="margin-top:10px"><input id="fn" class="grow" placeholder="suivre un joueur" list="plist"><button class="btn" onclick="cmd('suis '+val('fn'))">Suivre</button><button class="btn" onclick="cmd('stopsuivi')">Arr&ecirc;ter le suivi</button><button class="btn" onclick="cmd('viens')">Vers moi</button></div>
+              <div class="small" id="followStat" style="margin-top:6px;color:var(--a2)"></div>
             </div>
           </div>
         </div>
@@ -348,18 +367,50 @@ canvas#radar{display:block;width:100%;max-width:340px;margin:0 auto;border-radiu
             <div class="flex" style="margin-top:10px"><button class="btn" onclick="saveAuth()">Enregistrer</button></div>
           </div>
 
-          <div class="card"><h2><svg class="i" data-i="sliders"></svg>Comportement</h2>
-            <div class="sw"><div>Strafing en combat</div><input type="checkbox" data-s="strafe"></div>
-            <div class="sw"><div>Utiliser l'arc</div><input type="checkbox" data-s="useBow"></div>
-            <div class="sw"><div>Boire les potions</div><input type="checkbox" data-s="usePotions"></div>
-            <div class="rng"><span>D&eacute;lai entre coups (ms)</span><input type="range" data-s="attackCooldown" min="300" max="1200" step="20"><output></output></div>
-            <div class="rng"><span>Mange sous (PV)</span><input type="range" data-s="eatBelowHealth" min="2" max="20"><output></output></div>
-            <div class="rng"><span>Mange sous (faim)</span><input type="range" data-s="eatBelowFood" min="2" max="20"><output></output></div>
-            <div class="rng"><span>Rayon d'alerte patrouille</span><input type="range" data-s="alertRadius" min="4" max="64"><output></output></div>
-            <div class="rng"><span>Distance de suivi (protection)</span><input type="range" data-s="protectFollowDistance" min="2" max="16"><output></output></div>
-            <div class="rng"><span>Rayon mobs (protection)</span><input type="range" data-s="protectMobRadius" min="2" max="32"><output></output></div>
-            <div class="rng"><span>Laisse de protection</span><input type="range" data-s="protectLeash" min="4" max="64"><output></output></div>
-            <div class="rng"><span>D&eacute;lai de reconnexion (s)</span><input type="range" data-s="reconnectDelay" min="2000" max="120000" step="1000"><output></output></div>
+          <div class="card" id="behCard"><h2><svg class="i" data-i="sliders"></svg>Comportement</h2>
+            <input id="sq" class="grow" style="width:100%;margin-bottom:6px" placeholder="Rechercher un r&eacute;glage (ex : bouclier, port&eacute;e, perle...)" autocomplete="off">
+            <details class="grp" data-g="combat" open><summary>Combat de base</summary>
+              <div class="sw"><div>Strafing en combat</div><input type="checkbox" data-s="strafe"></div>
+              <div class="rng"><span>Port&eacute;e de frappe (blocs)</span><input type="range" data-s="attackRange" min="2" max="6" step="0.1"><output></output></div>
+              <div class="rng"><span>D&eacute;lai entre coups (ms)</span><input type="range" data-s="attackCooldown" min="300" max="1200" step="20"><output></output></div>
+              <div class="sw"><div>Coups critiques<small>Saut puis frappe en redescendant, sans sprint</small></div><input type="checkbox" data-s="crits"></div>
+              <div class="sw"><div>W-tap<small>Rel&acirc;che le sprint apr&egrave;s un coup (plus de recul)</small></div><input type="checkbox" data-s="wtap"></div>
+              <div class="sw"><div>Garder ses distances<small>Si port&eacute;e &gt; 3,4 : frappe sans se faire toucher</small></div><input type="checkbox" data-s="kite"></div>
+              <div class="sw"><div>Kill aura<small>Frappe en continu les cibles de la kill liste (et mobs) &agrave; port&eacute;e, m&ecirc;me hors combat actif</small></div><input type="checkbox" data-s="aura"></div>
+              <div class="sw"><div>Aura sur les mobs hostiles</div><input type="checkbox" data-s="auraMobs"></div>
+              <div class="sw"><div>Utiliser l'arc</div><input type="checkbox" data-s="useBow"></div>
+            </details>
+            <details class="grp" data-g="masse" open><summary>Masse, &eacute;lytres et enchantements</summary>
+              <div class="sw"><div>Plongeon &agrave; la masse<small>Avec des wind charges ; sinon l'&eacute;p&eacute;e reste en main</small></div><input type="checkbox" data-s="useMace"></div>
+              <div class="sw"><div>&Eacute;lytres<small>Poursuite lointaine et parachute</small></div><input type="checkbox" data-s="useElytra"></div>
+              <div class="sw"><div>Combo &eacute;lytres + masse<small>Monte au-dessus de la cible, pique avec la masse, remonte (masse, &eacute;lytres et feux requis)</small></div><input type="checkbox" data-s="elytraMace"></div>
+              <div class="rng"><span>Hauteur de piqu&eacute; (blocs)</span><input type="range" data-s="diveHeight" min="15" max="80"><output></output></div>
+              <div class="sw"><div>Stun slam<small>Cible qui bloque : hache (d&eacute;sactive le bouclier) puis smash &agrave; la masse</small></div><input type="checkbox" data-s="stunSlam"></div>
+              <div class="rng"><span>D&eacute;lai hache &rarr; masse (ms)</span><input type="range" data-s="stunDelay" min="30" max="400" step="10"><output></output></div>
+              <div class="sw"><div>Encha&icirc;ner les smashs (Wind Burst)</div><input type="checkbox" data-s="chainSmash"></div>
+              <div class="rng"><span>Wind Burst forc&eacute; (0 = auto)</span><input type="range" data-s="windBurst" min="0" max="3"><output></output></div>
+              <div class="rng"><span>Wind Burst pr&eacute;f&eacute;r&eacute; (si plusieurs masses)</span><input type="range" data-s="windBurstPref" min="1" max="3"><output></output></div>
+            </details>
+            <details class="grp" data-g="defense" open><summary>D&eacute;fense et survie</summary>
+              <div class="sw"><div>Bouclier<small>Lev&eacute; entre deux coups, baiss&eacute; avant de frapper</small></div><input type="checkbox" data-s="useShield"></div>
+              <div class="sw"><div>Main secondaire<small>Totem prioritaire, ou bouclier (totem repris sous 9 PV)</small></div><select data-s="shieldMode"><option value="totem">Totem prioritaire</option><option value="shield">Bouclier prioritaire</option></select></div>
+              <div class="sw"><div>Perles d'ender<small>Engagement &agrave; distance, fuite, passage d'obstacle (5 d&eacute;g&acirc;ts &agrave; l'arriv&eacute;e)</small></div><input type="checkbox" data-s="usePearls"></div>
+              <div class="sw"><div>Boire les potions</div><input type="checkbox" data-s="usePotions"></div>
+              <div class="sw"><div>Mode prudent<small>Se replie quand il va perdre (PV bas, ni totem ni soin)</small></div><input type="checkbox" data-s="cautious"></div>
+              <div class="rng"><span>Repli sous (PV)</span><input type="range" data-s="fleeBelow" min="2" max="15"><output></output></div>
+              <div class="rng"><span>Mange sous (PV)</span><input type="range" data-s="eatBelowHealth" min="2" max="20"><output></output></div>
+              <div class="rng"><span>Mange sous (faim)</span><input type="range" data-s="eatBelowFood" min="2" max="20"><output></output></div>
+            </details>
+            <details class="grp" data-g="missions" open><summary>Missions (patrouille, protection, minage)</summary>
+              <div class="rng"><span>Rayon d'alerte patrouille</span><input type="range" data-s="alertRadius" min="4" max="64"><output></output></div>
+              <div class="rng"><span>Distance de suivi (protection)</span><input type="range" data-s="protectFollowDistance" min="2" max="16"><output></output></div>
+              <div class="rng"><span>Rayon mobs (protection)</span><input type="range" data-s="protectMobRadius" min="2" max="32"><output></output></div>
+              <div class="rng"><span>Laisse de protection</span><input type="range" data-s="protectLeash" min="4" max="64"><output></output></div>
+              <div class="sw"><div>Jeter la roche en minant<small>Quand l'inventaire est presque plein (jamais ce que le bot mine)</small></div><input type="checkbox" data-s="mineDropJunk"></div>
+            </details>
+            <details class="grp" data-g="connexion" open><summary>Connexion</summary>
+              <div class="rng"><span>D&eacute;lai de reconnexion (s)</span><input type="range" data-s="reconnectDelay" min="2000" max="120000" step="1000"><output></output></div>
+            </details>
             <label class="f" style="margin-top:12px">R&eacute;ponses du bot<select data-s="replyMode"><option value="whisper">Message priv&eacute;</option><option value="chat">Chat public</option></select></label>
           </div>
 
@@ -509,8 +560,14 @@ function render(s) {
   $('tXp').textContent = s.xp; $('tHeld').textContent = 'En main : ' + s.held;
   $('tWorld').textContent = `${s.dimension} · ${s.gamemode}`; $('tTime').textContent = `${fmtTime(s.time)}${s.raining ? ' · pluie' : ''}`;
   $('aTarget').textContent = s.target ? `${s.target} (${s.targetReason})` : 'aucune';
-  $('aPatrol').textContent = s.patrol || 'off'; $('aProtect').textContent = s.protect || 'off';
+  $('aPatrol').textContent = s.patrol || 'off'; $('aProtect').textContent = s.protect || 'off'; $('aFollow').textContent = s.follow || 'off'; { const fs = $('followStat'); if (fs) fs.textContent = s.follow ? 'Suit ' + s.follow + ' (à pied, ou en élytres s\'il vole ou s\'il est loin)' : ''; }
   $('aBusy').textContent = `${s.mining ? 'mine' : '-'} / ${s.eating ? 'mange' : '-'}`;
+  const cb = s.combat || {}; $('aCombat').textContent = cb.fleeing ? 'repli prudent' : (cb.mace && cb.mace !== 'idle') ? `plongeon masse (${cb.mace})` : s.target ? 'au combat' : 'repos';
+  $('aShield').textContent = cb.shield ? 'levé' : 'baissé'; const el = s.elytra || {}; $('aElytra').textContent = el.active ? `en vol : ${el.phase || '...'}` : el.has ? `${el.fireworks} feu(x) d'artifice` : 'aucune';
+  const g = s.gear || {}; const tag = (ok, txt) => `<span class="tag" style="${ok ? 'color:var(--ok)' : 'color:var(--dim);text-decoration:line-through'}">${txt}</span>`;
+  $('gearTags').innerHTML = [tag(g.elytra, '&eacute;lytres'), tag(g.fireworks > 0, `feux ×${g.fireworks || 0}`), tag(g.mace, 'masse'), tag(g.windCharges > 0, `wind charge ×${g.windCharges || 0}`), tag(g.totems > 0, `totem ×${g.totems || 0}`), tag(g.gapples > 0, `pomme dor&eacute;e ×${g.gapples || 0}`), tag(g.bow && g.arrows > 0, `arc + ${g.arrows || 0} fl&egrave;ches`), tag(!!g.pickaxe, g.pickaxe ? g.pickaxe.replace('_', ' ') : 'pioche'), tag(!!g.sword, g.sword ? g.sword.replace('_', ' ') : 'arme'), tag(g.waterBucket, 'seau d\'eau'), tag(g.shield, 'bouclier')].join('');
+  const mi = s.miningInfo || {}; $('mstat').textContent = mi.active ? `Minage en cours : ${mi.target} — ${mi.mined}/${mi.qty}${mi.phase ? ' — ' + mi.phase : ''}` : '';
+  $('fstat').textContent = el.active ? `Vol en cours : ${el.phase || 'd\u00e9collage'}` : (el.has && el.fireworks === 0 ? "Pas de feux d'artifice : vol impossible depuis le sol" : '');
   $('aSess').textContent = `${fmtDur(s.stats.uptime)} · ${s.stats.kills} kill(s) · ${s.stats.deaths} mort(s)`;
   $('aEff').innerHTML = s.effects.length ? s.effects.map((f) => `<span class="tag">${esc(f.name)} ${f.level} (${f.seconds}s)</span>`).join('') : '<span class="muted small">aucun</span>';
   $('near').innerHTML = s.nearby.slice(0, 40).map((n) => `<div><span class="k-${n.kind}">${esc(n.name)}</span><span class="muted">${n.dist} m</span></div>`).join('') || '<span class="muted small">rien à proximité</span>';
@@ -630,6 +687,21 @@ function fillSettings(s) {
     if (el.type === 'range') showOut(el);
   });
 }
+
+// ---- Reglages : groupes repliables (etat memorise) + recherche ----
+document.querySelectorAll('details.grp').forEach((d) => {
+  const k = 'grp:' + d.dataset.g; try { const v = localStorage.getItem(k); if (v !== null) d.open = v === '1'; } catch { /* ignore */ }
+  d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? '1' : '0'); } catch { /* ignore */ } });
+});
+const sq = document.getElementById('sq');
+if (sq) sq.addEventListener('input', () => {
+  const q = sq.value.trim().toLowerCase();
+  document.querySelectorAll('#behCard details.grp').forEach((d) => {
+    let any = false;
+    d.querySelectorAll('.sw,.rng').forEach((r) => { const ok = !q || r.textContent.toLowerCase().includes(q); r.classList.toggle('hid', !ok); if (ok) any = true; });
+    d.classList.toggle('hid', !any); if (q && any) d.open = true;
+  });
+});
 function showOut(el) { const o = el.parentElement.querySelector('output'); if (!o) return; const k = el.dataset.s; o.textContent = k === 'reconnectDelay' ? (el.value / 1000) + ' s' : el.value; }
 document.querySelectorAll('[data-s]').forEach((el) => {
   if (el.type === 'range') el.addEventListener('input', () => showOut(el));

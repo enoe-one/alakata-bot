@@ -6,6 +6,7 @@ const { goals } = require('mineflayer-pathfinder');
 const config = require('../config');
 const lists = require('./lists');
 const combat = require('./combat');
+const { isHostileMob } = require('./util');
 const { log } = require('./log');
 
 let bot; let timer = null;
@@ -62,7 +63,7 @@ function tick() {
 
   // Mobs hostiles pres du protege
   for (const e of Object.values(bot.entities)) {
-    if (e.type !== 'hostile') continue;
+    if (!isHostileMob(e)) continue;
     if (p.position.distanceTo(e.position) < config.protectMobRadius) {
       combat.start(e, 'protection');
       return;

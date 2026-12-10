@@ -14,6 +14,8 @@ const patrol = require('../modules/patrol');
 const protect = require('../modules/protect');
 const mining = require('../modules/mining');
 const survival = require('../modules/survival');
+const elytra = require('../modules/elytra');
+const follow = require('../modules/follow');
 const commands = require('../modules/commands');
 const settings = require('../modules/settings');
 const serverinfo = require('../modules/serverinfo');
@@ -96,6 +98,23 @@ function start(getBot, connection) {
     return null;
   }
 
+  function gearSummary(bot) {
+    const items = bot.inventory.items();
+    const cnt = (n) => items.filter((i) => i.name === n).reduce((a, i) => a + i.count, 0);
+    const has = (n) => cnt(n) > 0;
+    const off = bot.inventory.slots[45];
+    const tiers = ['netherite', 'diamond', 'iron', 'stone', 'golden', 'wooden'];
+    const pick = tiers.map((t) => `${t}_pickaxe`).find(has) || null;
+    const sword = ['netherite_sword', 'diamond_sword', 'iron_sword', 'stone_sword', 'golden_sword', 'wooden_sword', 'netherite_axe', 'diamond_axe', 'iron_axe'].find(has) || null;
+    return {
+      elytra: elytra.hasElytra(), fireworks: elytra.fireworks(), mace: has('mace') || (bot.heldItem && bot.heldItem.name === 'mace'), windCharges: cnt('wind_charge'),
+      totems: cnt('totem_of_undying') + (off && off.name === 'totem_of_undying' ? 1 : 0), gapples: cnt('golden_apple') + cnt('enchanted_golden_apple'),
+      bow: has('bow'), arrows: cnt('arrow') + cnt('spectral_arrow') + cnt('tipped_arrow'), pickaxe: pick, sword, waterBucket: has('water_bucket'), shield: has('shield') || (off && off.name === 'shield'),
+    };
+  }
+
+  function safeGear(bot) { try { return gearSummary(bot); } catch { return {}; } }
+
   function state() {
     const bot = ready();
     const base = { conn: connection.status(), lists: lists.snapshot(), stats: { kills: stats.kills, deaths: stats.deaths, uptime: Math.round((Date.now() - stats.since) / 1000) } };
@@ -132,8 +151,9 @@ function start(getBot, connection) {
       held: bot.heldItem ? `${bot.heldItem.name} x${bot.heldItem.count}` : 'rien',
       target: t ? (t.username || t.name) : null, targetReason: combat.getReason(),
       patrol: patrol.isActive() ? patrol.getMode() : null,
-      protect: protect.getProtected(),
+      protect: protect.getProtected(), follow: follow.getWho(),
       mining: mining.isActive(), eating: survival.isEating(),
+      miningInfo: mining.getInfo(), combat: combat.status(), elytra: elytra.status(), gear: safeGear(bot),
       effects, nearby, slots,
       players: Object.values(bot.players).map((p) => ({ name: p.username, ping: p.ping })),
     };
@@ -277,7 +297,7 @@ function start(getBot, connection) {
             ({ addSafe: lists.addSafe, removeSafe: lists.removeSafe, addKill: lists.addKill, removeKill: lists.removeKill })[a.op]?.(n);
             break;
           }
-          case 'stopall': combat.stop(); patrol.stop(); protect.stop(); mining.stop(); bot.pathfinder.setGoal(null); break;
+          case 'stopall': combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); bot.pathfinder.setGoal(null); break;
           case 'ctl': { // commande manuelle (clavier / croix directionnelle)
             if (!CTL.has(a.dir)) return;
             if (a.on) { bot.pathfinder.setGoal(null); }

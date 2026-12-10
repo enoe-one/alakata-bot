@@ -12,6 +12,9 @@ const combat = require('./combat');
 const patrol = require('./patrol');
 const protect = require('./protect');
 const mining = require('./mining');
+const elytra = require('./elytra');
+const follow = require('./follow');
+const unstick = require('./unstick');
 const commands = require('./commands');
 const { chatText } = require('./util');
 const { log, stats } = require('./log');
@@ -71,7 +74,7 @@ function create(my) {
     setState('online'); attempts = 0; lastError = ''; nextAt = 0;
     log('bot', `Connecte en tant que ${b.username} (MC ${b.version})`);
     b.pathfinder.setMovements(buildMovements(b));
-    survival.init(b); combat.init(b); patrol.init(b); protect.init(b); mining.init(b); commands.init(b);
+    survival.init(b); elytra.init(b); combat.init(b); patrol.init(b); protect.init(b); mining.init(b); follow.init(b); unstick.init(b); unstick.setOnGiveUp(follow.onBlocked); commands.init(b);
     if (config.authme.enabled) {
       setTimeout(() => b.chat(`/login ${config.authme.password}`), 1500);
       setTimeout(() => b.chat(`/register ${config.authme.password} ${config.authme.password}`), 2500);
@@ -119,7 +122,7 @@ function disconnect() {
   clearTimeout(retryTimer); clearTimeout(watchdog); nextAt = 0;
   gen++;
   const b = bot;
-  try { combat.stop(); patrol.stop(); protect.stop(); mining.stop(); } catch { /* bot deja parti */ }
+  try { combat.stop(); patrol.stop(); protect.stop(); mining.stop(); elytra.stop(); } catch { /* bot deja parti */ }
   try { if (b) b.quit('Deconnexion demandee'); } catch { /* ignore */ }
   try { if (b) b.end(); } catch { /* ignore */ }
   setState('stopped');

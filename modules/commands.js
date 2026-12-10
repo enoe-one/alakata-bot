@@ -7,6 +7,8 @@ const combat = require('./combat');
 const patrol = require('./patrol');
 const protect = require('./protect');
 const mining = require('./mining');
+const elytra = require('./elytra');
+const follow = require('./follow');
 const { goals } = require('mineflayer-pathfinder');
 const { log } = require('./log');
 
@@ -72,9 +74,11 @@ function run(user, args) {
 
     case 'mine': {
       if (!a[0]) return reply(user, 'Usage : !mine <bloc> [quantite]');
-      if (!bot.registry.blocksByName[a[0]]) return reply(user, `Bloc inconnu : ${a[0]}`);
-      mining.mine(a[0], parseInt(a[1], 10) || 1);
-      reply(user, `Minage de ${a[1] || 1}x ${a[0]} lance.`);
+      const targets = mining.resolveTargets(bot, a[0]);
+      if (!targets.length) return reply(user, `Bloc inconnu : ${a[0]} (essaie diamant, fer, charbon, bois, ou un nom comme diamond_ore)`);
+      follow.stop();
+      mining.mine(a[0], /^(tout|all|max)$/i.test(a[1] || '') ? 9999 : (parseInt(a[1], 10) || 1));
+      reply(user, `Minage de ${a[1] || 1}x ${targets[0]}${targets.length > 1 ? ' (+ variantes)' : ''} lance.`);
       break;
     }
 
@@ -85,7 +89,7 @@ function run(user, args) {
       if (n.length < 3 || n.length % 3 !== 0 || n.some(Number.isNaN)) return reply(user, 'Coordonnees invalides (triplets x y z).');
       const wps = [];
       for (let i = 0; i < n.length; i += 3) wps.push({ x: n[i], y: n[i + 1], z: n[i + 2] });
-      patrol.start(mode, wps);
+      follow.stop(); patrol.start(mode, wps);
       reply(user, `Patrouille ${mode} lancee (${wps.length} points).`);
       break;
     }
@@ -94,31 +98,44 @@ function run(user, args) {
     case 'protege': {
       const action = (a[1] || '').toLowerCase();
       if (!a[0] || !['start', 'stop'].includes(action)) return reply(user, 'Usage : !protege <pseudo> <start|stop>');
-      if (action === 'start') { protect.start(a[0]); reply(user, `Protection de ${a[0]} activee.`); }
+      if (action === 'start') { follow.stop(); protect.start(a[0]); reply(user, `Protection de ${a[0]} activee.`); }
       else { protect.stop(); reply(user, 'Protection desactivee.'); }
       break;
     }
 
     case 'stop':
-      combat.stop(); patrol.stop(); protect.stop(); mining.stop();
+      combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); elytra.stop();
       reply(user, 'Tout est arrete.');
       break;
 
+    case 'vole': {
+      const n = a.map(Number);
+      if (n.length !== 3 || n.some(Number.isNaN)) return reply(user, 'Usage : !vole x y z');
+      if (!elytra.hasElytra()) return reply(user, "Je n'ai pas d'elytres.");
+      patrol.stop(); combat.stop();
+      reply(user, `Decollage vers ${n.join(' ')} (${elytra.fireworks()} feux d'artifice).`);
+      elytra.flyTo({ x: n[0], y: n[1], z: n[2] }, { stopDist: 3, reason: 'Vol demande' }).then((r) => reply(user, r.ok ? 'Pose.' : `Vol annule : ${r.reason}`));
+      break;
+    }
+    case 'atterris': elytra.stop(); reply(user, 'Atterrissage.'); break;
     case 'goto': {
       const n = a.map(Number);
       if (n.length !== 3 || n.some(Number.isNaN)) return reply(user, 'Usage : !goto x y z');
-      patrol.stop();
+      patrol.stop(); follow.stop();
       bot.pathfinder.setGoal(new goals.GoalNear(n[0], n[1], n[2], 1));
       reply(user, `En route vers ${n.join(' ')}.`);
       break;
     }
+    case 'stopsuivi':
+      follow.stop(); reply(user, 'Suivi arrete.');
+      break;
     case 'suis': {
-      if (!a[0]) return reply(user, 'Usage : !suis <pseudo>');
-      const e = Object.values(bot.entities).find((x) => x.type === 'player' && x.username.toLowerCase() === a[0].toLowerCase());
-      if (!e) return reply(user, `Je ne vois pas ${a[0]}.`);
-      patrol.stop();
-      bot.pathfinder.setGoal(new goals.GoalFollow(e, 2), true);
-      reply(user, `Je suis ${e.username}.`);
+      if (!a[0]) return reply(user, follow.isActive() ? `Je suis ${follow.getWho()}. (!stop pour arreter)` : 'Usage : !suis <pseudo>');
+      const pl = Object.values(bot.players).find((x) => x.username.toLowerCase() === a[0].toLowerCase());
+      if (!pl) return reply(user, `${a[0]} n'est pas connecte.`);
+      patrol.stop(); protect.stop(); mining.stop();
+      follow.start(pl.username);
+      reply(user, `Je suis ${pl.username} (a pied, ou en elytres s'il vole ou s'il est loin).`);
       break;
     }
     case 'viens': {
@@ -148,7 +165,7 @@ function run(user, args) {
     case 'msg':
       if (a.length) bot.chat(a.join(' ')); break;
     case 'aide':
-      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege goto suis stop viens status inventaire listes msg`);
+      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege goto suis stopsuivi vole atterris stop viens status inventaire listes msg`);
       break;
     default: break;
   }

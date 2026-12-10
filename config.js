@@ -30,11 +30,31 @@ module.exports = {
   godList: list(env.GOD_LIST, ['enoe_one', 'g0dguy', 'Tyty49', 'Smilgent']),
 
   // ─── COMBAT ───────────────────────────────────────────────
-  attackRange: 3.0,
+  attackRange: 3.0,                              // portee de frappe (2-6). Vanilla/Paper acceptent jusqu'a ~6 blocs en survie
   attackCooldown: 640,
+  aura: false,                                   // kill aura : frappe en continu les cibles valides a portee, meme hors combat actif
+  auraMobs: true,                                // l'aura frappe aussi les mobs hostiles
+  crits: true,                                   // coups critiques (saut, frappe en descendant, sans sprint)
+  wtap: true,                                    // relache le sprint juste apres un coup (plus de recul)
+  kite: true,                                    // si portee > 3.4 : garde ses distances pour frapper sans etre touche
+  mineDropJunk: true,                            // minage : jette la roche commune quand l'inventaire est presque plein
+  stunSlam: true,                                // cible qui bloque : hache (desactive le bouclier) puis smash a la masse
+  stunDelay: 100,                                // ms entre le coup de hache et le smash
+  chainSmash: true,                              // enchaine les smashs grace au Wind Burst
+  windBurst: 0,                                  // 0 = detecte sur la masse ; 1-3 pour forcer le niveau
+  windBurstPref: 2,                              // niveau prefere si le bot a plusieurs masses (2 = meilleur compromis PvP)
+  useShield: true,                               // utilise un bouclier (main secondaire) quand c'est possible
+  shieldMode: 'totem',                           // 'totem' : le totem garde la main secondaire (bouclier seulement sans totem) | 'shield' : bouclier, totem repris sous 9 PV
+  usePearls: true,                               // perles d'ender : engagement a distance, fuite, passage d'obstacle
   strafe: true,
   useBow: true,
   usePotions: true,
+  useMace: true,                                 // plongeon a la masse (wind charge) si le bot en a
+  useElytra: true,
+  elytraMace: true,                              // combo elytres + masse : piques sur la cible (necessite masse, elytres, feux d'artifice)
+  diveHeight: 35,                                // hauteur (blocs) au-dessus de la cible avant de piquer                               // poursuite / parachute en elytres
+  cautious: true,                                // se replie quand il va perdre (PV bas, pas de totem ni de soin)
+  fleeBelow: 7,                                  // PV sous lesquels il envisage de se replier
   eatBelowHealth: 12,
 
   // ─── SURVIE ───────────────────────────────────────────────

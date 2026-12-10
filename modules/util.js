@@ -15,4 +15,18 @@ function chatText(x) {
   if (x.with) out += ' ' + chatText(x.with);
   return out.replace(/§./g, '');
 }
-module.exports = { chatText };
+
+// minecraft-data classe phantom, slime, ghast, hoglin, shulker... en 'mob' ou 'animal' et pas 'hostile' : on s'appuie aussi sur la categorie
+// ('Hostile mobs') et sur une liste explicite. Les neutres (enderman, piglins) ne sont jamais pris pour cibles automatiques.
+const NEUTRAL = new Set(['enderman', 'zombified_piglin', 'piglin']);
+const HOSTILE_NAMES = new Set(['phantom', 'slime', 'magma_cube', 'ghast', 'shulker', 'ender_dragon', 'hoglin', 'zoglin', 'blaze', 'vex', 'piglin_brute',
+  'breeze', 'bogged', 'creaking', 'warden', 'guardian', 'elder_guardian', 'silverfish', 'endermite', 'witch', 'pillager', 'vindicator', 'evoker', 'ravager',
+  'wither', 'wither_skeleton', 'skeleton', 'stray', 'zombie', 'husk', 'drowned', 'creeper', 'spider', 'cave_spider', 'zombie_villager']);
+const FLYING_MOBS = new Set(['phantom', 'ghast', 'vex', 'blaze']);
+function isHostileMob(e) {
+  if (!e || e.type === 'player' || e.type === 'orb' || e.type === 'object' || e.name === 'item') return false;
+  if (NEUTRAL.has(e.name)) return false;
+  return e.type === 'hostile' || e.kind === 'Hostile mobs' || HOSTILE_NAMES.has(e.name);
+}
+const isFlyingMob = (e) => !!e && FLYING_MOBS.has(e.name);
+module.exports = { chatText, isHostileMob, isFlyingMob };
