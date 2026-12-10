@@ -77,4 +77,29 @@ function findPotion(bot, keyword) {
   });
 }
 
-module.exports = { equipArmor, equipWeapon, ensureTotem, bestFood, hasBow, findPotion, find, has };
+// Niveau d'un enchantement (0 si inconnu). Depend de ce que prismarine-item sait lire de l'objet.
+function enchantLevel(item, name) {
+  if (!item) return 0;
+  try {
+    const list = item.enchants;
+    if (Array.isArray(list)) {
+      const e = list.find((x) => x && (x.name === name || x.name === `minecraft:${name}`));
+      if (e) return Number(e.lvl || e.level || 1) || 1;
+    }
+  } catch { /* ignore */ }
+  return 0;
+}
+// Masse la plus adaptee : Wind Burst le plus proche du niveau prefere (2 par defaut = meilleur compromis PvP)
+function pickMace(bot, pref = 2) {
+  const all = bot.inventory.items().filter((i) => i.name === 'mace');
+  if (bot.heldItem && bot.heldItem.name === 'mace' && !all.includes(bot.heldItem)) all.push(bot.heldItem);
+  let best = null; let bestV = -1;
+  for (const m of all) {
+    const l = enchantLevel(m, 'wind_burst');
+    const v = (l === 0 ? 0 : 10 - Math.abs(l - pref) * 3 + (l > pref ? 0.5 : 0)) + enchantLevel(m, 'density') * 0.2 + enchantLevel(m, 'breach') * 0.2;
+    if (v > bestV) { best = m; bestV = v; }
+  }
+  return best;
+}
+
+module.exports = { enchantLevel, pickMace, equipArmor, equipWeapon, ensureTotem, bestFood, hasBow, findPotion, find, has };
