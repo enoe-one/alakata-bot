@@ -37,6 +37,10 @@ module.exports = {
   crits: true,                                   // coups critiques (saut, frappe en descendant, sans sprint)
   wtap: true,                                    // relache le sprint juste apres un coup (plus de recul)
   kite: true,                                    // si portee > 3.4 : garde ses distances pour frapper sans etre touche
+  trainForever: true,                            // entrainement permanent sur des mobs hostiles quand le bot est libre (jamais sur un joueur)
+  trainRadius: 64,                               // ne s'eloigne pas de plus de N blocs de son point de depart pour s'entrainer
+  trainReserve: 3,                               // wind charges / feux d'artifice gardes en reserve pour les vrais combats
+  autoTune: true,                                // le coach regle seul stunDelay / diveHeight / wcDelay selon les resultats mesures
   mineDropJunk: true,                            // minage : jette la roche commune quand l'inventaire est presque plein
   stunSlam: true,                                // cible qui bloque : hache (desactive le bouclier) puis smash a la masse
   stunDelay: 100,                                // ms entre le coup de hache et le smash

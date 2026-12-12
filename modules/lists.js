@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../config');
+const { writeJsonAtomic } = require('./util');
 
 const FILE = path.join(config.dataDir || path.join(__dirname, '..', 'data'), 'lists.json');
 const norm = (n) => String(n || '').toLowerCase();
@@ -22,7 +23,7 @@ try {
 function save() {
   try {
     fs.mkdirSync(path.dirname(FILE), { recursive: true });
-    fs.writeFileSync(FILE, JSON.stringify({ safe: [...safe], kill: [...kill] }, null, 2));
+    writeJsonAtomic(FILE, { safe: [...safe], kill: [...kill] });
   } catch (e) { console.error('[LISTS] sauvegarde impossible:', e.message); }
 }
 

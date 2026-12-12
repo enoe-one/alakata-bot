@@ -29,4 +29,11 @@ function isHostileMob(e) {
   return e.type === 'hostile' || e.kind === 'Hostile mobs' || HOSTILE_NAMES.has(e.name);
 }
 const isFlyingMob = (e) => !!e && FLYING_MOBS.has(e.name);
-module.exports = { chatText, isHostileMob, isFlyingMob };
+// Ecriture atomique : fichier temporaire puis renommage (une coupure en pleine ecriture ne laisse jamais un JSON tronque)
+const fs = require('fs');
+function writeJsonAtomic(file, data, mode) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), mode ? { mode } : undefined);
+  fs.renameSync(tmp, file);
+}
+module.exports = { chatText, isHostileMob, isFlyingMob, writeJsonAtomic };

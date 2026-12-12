@@ -12,6 +12,8 @@ const survival = require('./survival');
 const elytra = require('./elytra');
 const tactics = require('./tactics');
 const shield = require('./shield');
+const coach = require('./coach');
+const unstick = require('./unstick');
 const { isHostileMob, isFlyingMob } = require('./util');
 const { log, stats } = require('./log');
 
@@ -80,6 +82,7 @@ function start(entity, why = 'manuel') {
   if (!entity) return false;
   if (entity.type === 'player' && lists.isGod(entity.username)) return false;
   if (target && target.id === entity.id) return true;
+  try { bot.stopDigging(); } catch { /* ignore */ }    // le combat prend la main sur le minage
   target = entity; reason = why; chasing = false; stuck = { pos: null, t: 0, n: 0 }; tpos = null; tvel = { x: 0, y: 0, z: 0 };
   log('combat', `Combat engage -> ${entity.username || entity.name} (${why})`);
   gear.equipArmor(bot).then(() => pickWeapon(entity, true)).then(() => (shield.wantsShieldOffhand() ? shield.ensureOffhand() : gear.ensureTotem(bot))).catch(() => {});
@@ -219,9 +222,14 @@ async function launchMace() {
     const wc = gear.find(bot, 'wind_charge'); if (!wc) throw new Error('pas de wind charge');
     await bot.equip(wc, 'hand');
     await bot.look(bot.entity.yaw, -Math.PI / 2, true);      // on lance vers le sol, sous les pieds
+    const y0 = bot.entity.position.y; const delay = coach.pick('wcDelay', 140);
     bot.setControlState('jump', true); bot.activateItem();
-    await sleep(140); bot.setControlState('jump', false);
+    await sleep(delay); bot.setControlState('jump', false);
     mace.apex = bot.entity.position.y; mace.phase = 'air'; mace.t = Date.now();
+    (async () => {                                           // mesure : de combien de blocs le bot est-il monte ?
+      let top = y0; for (let i = 0; i < 9; i++) { await sleep(100); if (bot.entity) top = Math.max(top, bot.entity.position.y); }
+      coach.report('wcDelay', delay, top - y0 >= 4);
+    })();
     const m = maceItem(); if (m) await bot.equip(m, 'hand');
     log('combat', 'Plongeon a la masse : propulse');
   } catch (e) { mace.phase = 'idle'; maceCool = Date.now() + 3000; log('combat', `Plongeon impossible : ${e.message}`); }
@@ -235,12 +243,23 @@ function wbLevel() {
 }
 const bestAxe = () => ['netherite_axe', 'diamond_axe', 'iron_axe', 'stone_axe', 'golden_axe', 'wooden_axe'].map((n) => gear.find(bot, n)).find(Boolean);
 
+// Vrai si l'entite est blessee (evenement entityHurt) dans les `ms` millisecondes : sert a mesurer si un coup a touche
+function awaitHurt(ent, ms) {
+  return new Promise((resolve) => {
+    let done = false; let tm = null;
+    const h = (e) => { if (e && e.id === ent.id) fin(true); };
+    const fin = (v) => { if (done) return; done = true; clearTimeout(tm); if (bot.removeListener) bot.removeListener('entityHurt', h); resolve(v); };
+    tm = setTimeout(() => fin(false), ms); bot.on('entityHurt', h);
+  });
+}
+
 function smashHit(ent, fall) {
   const now = Date.now();
   mace.phase = 'after'; mace.t = now; lastMace = now; lastAttack = now;
   const axe = config.stunSlam !== false ? bestAxe() : null;
   if (axe && tactics.isBlocking(targetNames(ent), ent.metadata)) { stunSlam(ent, axe, fall); return; }
   bot.attack(ent);
+  awaitHurt(ent, 500).then((ok) => coach.report('smash', 'normal', ok));
   log('combat', `Smash ! chute de ${fall.toFixed(1)} blocs (~ +${tactics.maceBonus(fall)} degats)`);
 }
 // Stun slam : la hache desactive le bouclier, puis la masse frappe quelques ms plus tard (stunDelay)
@@ -248,9 +267,11 @@ async function stunSlam(ent, axe, fall) {
   try {
     await bot.equip(axe, 'hand'); bot.attack(ent);
     log('combat', 'Stun slam : hache sur le bouclier');
-    await sleep(config.stunDelay || 100);
+    const delay = coach.pick('stunDelay', config.stunDelay || 100);
+    await sleep(delay);
     const m = maceItem(); if (m) await bot.equip(m, 'hand');
     bot.attack(ent); lastMace = Date.now();
+    awaitHurt(ent, 600).then((ok) => coach.report('stunDelay', delay, ok));
     log('combat', `Stun slam : smash de ${fall.toFixed(1)} blocs (~ +${tactics.maceBonus(fall)} degats)`);
   } catch { /* ignore */ }
 }
@@ -306,6 +327,16 @@ function maceTick(ent) {
   return true;
 }
 
+// ---------- entrainement (appele par le coach) ----------
+async function trainLaunch() {                         // propulsion a la wind charge sans cible : mesure la hauteur gagnee
+  if (!gear.has(bot, 'wind_charge') || !(gear.has(bot, 'mace') || heldName() === 'mace')) { log('coach', 'Propulsion : il me faut une masse et des wind charges'); return false; }
+  if (!bot.entity.onGround || mace.phase !== 'idle') return true;
+  await launchMace(); await sleep(2800);
+  mace.phase = 'idle'; try { await gear.equipWeapon(bot); } catch { /* ignore */ }
+  return true;
+}
+const resetCooldowns = () => { elyCool = 0; maceCool = 0; };
+
 // ---------- perles d'ender ----------
 let lastPearl = 0; let pearlBusy = false;
 const hasPearl = () => gear.has(bot, 'ender_pearl');
@@ -346,11 +377,11 @@ function escapePearl(ent) {                            // fuite : perle loin de 
 function startMaceRun() {
   elyCool = Date.now() + 12000;                        // evite de reessayer en boucle si le decollage echoue
   chasing = false; try { bot.pathfinder.setGoal(null); } catch { /* ignore */ }
-  const id = target.id;
+  const id = target.id; const diveH = coach.pick('diveHeight', config.diveHeight || 35);
   elytra.maceRun(() => { const e = bot.entities[id]; return e && target && target.id === id ? { ent: e, vel: tvel } : null; }, {
-    diveHeight: config.diveHeight || 35, reach: config.attackRange, reason: `Elytres + masse sur ${target.username || target.name}`,
+    diveHeight: diveH, reach: config.attackRange, reason: `Elytres + masse sur ${target.username || target.name}`,
     shouldAbort: () => !target || (bot.health <= 6 && !offhandTotem()),
-  }).then((r) => { elyCool = Date.now() + (r.ok ? 2500 : 12000); }).catch(() => {});
+  }).then((r) => { elyCool = Date.now() + (r.ok ? 2500 : 12000); if (r.ok) coach.report('diveHeight', diveH, r.hits > 0); }).catch(() => {});
 }
 
 // ---------- mouvement ----------
@@ -358,12 +389,18 @@ function autoJump() {
   const now = Date.now();
   if (!bot.entity.onGround || now - lastJump < 400) return;
   const p = bot.entity.position; const yaw = bot.entity.yaw;
-  const f = p.offset(-Math.sin(yaw) * 0.9, 0, -Math.cos(yaw) * 0.9).floored();
+  // Direction reelle du deplacement (avant / arriere / pas de cote), pas seulement le regard : sinon il oublie de sauter en reculant ou en esquivant
+  const fwd = (bot.getControlState('forward') ? 1 : 0) - (bot.getControlState('back') ? 1 : 0);
+  const side = (bot.getControlState('left') ? 1 : 0) - (bot.getControlState('right') ? 1 : 0);
+  let mx = -Math.sin(yaw) * fwd - Math.cos(yaw) * side; let mz = -Math.cos(yaw) * fwd + Math.sin(yaw) * side;
+  let len = Math.hypot(mx, mz);
+  if (len < 0.01) { mx = -Math.sin(yaw); mz = -Math.cos(yaw); len = 1; }      // pas de touche enfoncee : on regarde devant
+  mx /= len; mz /= len;
+  const f = p.offset(mx * 0.9, 0, mz * 0.9).floored();
   if (tactics.needsJump({ feetSolid: solidAt(f), headSolid: solidAt(f.offset(0, 1, 0)), aboveSolid: solidAt(f.offset(0, 2, 0)) })) {
     lastJump = now; bot.setControlState('jump', true); setTimeout(() => bot.setControlState('jump', false), 150);
   }
 }
-
 function sideIsSafe(dir) { // dir : 1 = droite, -1 = gauche
   const yaw = bot.entity.yaw; const p = bot.entity.position;
   const rx = Math.cos(yaw) * dir, rz = -Math.sin(yaw) * dir;
@@ -383,6 +420,9 @@ function checkStuck(dist) {
     chasing = false;
     bot.setControlState('jump', true); bot.setControlState(Math.random() < 0.5 ? 'left' : 'right', true);
     setTimeout(() => ['jump', 'left', 'right'].forEach((c) => bot.setControlState(c, false)), 450);
+    if (target) unstick.breakAhead(target.position);   // et on casse ce qui gene vers la cible
+  } else if (stuck.n === 5 && target) {
+    unstick.breakAhead(target.position);
   } else if (stuck.n === 6 && target && bot.entity.position.distanceTo(target.position) < 45 && throwPearl(target.position.offset(0, 0.5, 0), 'blocage')) {
     log('combat', 'Bloque : perle pour passer');
   } else if (stuck.n >= 9) {                 // vraiment coince : on laisse tomber un moment
@@ -405,7 +445,7 @@ const weaponDelay = () => { const h = heldName(); return (/_sword$/.test(h) ? co
 // ---------- kill aura : frappe les cibles valides a portee, meme hors combat actif ----------
 function auraTick() {
   if (!config.aura || target || !bot || !bot.entity || bot.health <= 0) return;
-  if (elytra.isActive() || survival.isEating() || drinking || weaponBusy) return;
+  if (elytra.isActive() || survival.isEating() || survival.isPlacingWater() || drinking || weaponBusy) return;
   const reach = config.attackRange; let best = null; let bestD = reach;
   for (const e of Object.values(bot.entities)) {
     if (e.id === bot.entity.id) continue;
@@ -457,6 +497,7 @@ function tick() {
     tvel.z = tvel.z * 0.6 + 0.4 * (ent.position.z - tpos.z) / dt;
   } else tvel = { x: 0, y: 0, z: 0 };
   tpos = { id: ent.id, x: ent.position.x, y: ent.position.y, z: ent.position.z, t: Date.now() };
+  if (survival.isPlacingWater()) return;               // pose d'eau en cours (feu / chute) : la survie a la main et la vue
   ensureTotemFast();                                   // le totem reste en main secondaire meme en vol
   if (elytra.isActive()) return;                       // le pilote d'elytres a la main
 
@@ -479,7 +520,7 @@ function tick() {
   }
   // Arc a longue distance
   if (config.useBow && dist > 9 && dist < 40 && gear.hasBow(bot)) { bot.pathfinder.setGoal(null); chasing = false; shoot(ent); return; }
-  if (shooting) return;
+  if (shooting || pearlBusy) return;                   // tir a l'arc ou lancer de perle en cours : la main est prise
 
   // Mob volant hors de portee (phantom, ghast...) : on ne le poursuit pas a pied. Arc si possible, sinon on l'attend (il pique vers nous).
   if (isFlyingMob(ent) && dist > config.attackRange - 0.3) {
@@ -549,4 +590,4 @@ function tick() {
   }
 }
 
-module.exports = { _aura: auraTick, init, start, stop, isBusy, getTarget, getReason, status, findAttacker, nearestHostile, _tick: tick, _autoJump: autoJump, _sideIsSafe: sideIsSafe };
+module.exports = { trainLaunch, resetCooldowns, _aura: auraTick, init, start, stop, isBusy, getTarget, getReason, status, findAttacker, nearestHostile, _tick: tick, _autoJump: autoJump, _sideIsSafe: sideIsSafe };

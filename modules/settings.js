@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../config');
+const { writeJsonAtomic } = require('./util');
 
 const FILE = path.join(config.dataDir || path.join(__dirname, '..', 'data'), 'settings.json');
 
@@ -24,7 +25,7 @@ const SCHEMA = {
   replyMode: oneOf(['whisper', 'chat']),
   autoReconnect: bool,
   reconnectDelay: int(2000, 300000),
-  mineDropJunk: bool, stunSlam: bool, stunDelay: int(30, 400), chainSmash: bool, windBurst: int(0, 3), windBurstPref: int(1, 3), useShield: bool, shieldMode: oneOf(['totem', 'shield']), usePearls: bool, strafe: bool, aura: bool, auraMobs: bool, crits: bool, wtap: bool, kite: bool, useBow: bool, usePotions: bool, useMace: bool, useElytra: bool, elytraMace: bool, diveHeight: int(15, 80), cautious: bool, fleeBelow: int(2, 15),
+  trainForever: bool, trainRadius: int(16, 200), trainReserve: int(0, 16), autoTune: bool, mineDropJunk: bool, stunSlam: bool, stunDelay: int(30, 400), chainSmash: bool, windBurst: int(0, 3), windBurstPref: int(1, 3), useShield: bool, shieldMode: oneOf(['totem', 'shield']), usePearls: bool, strafe: bool, aura: bool, auraMobs: bool, crits: bool, wtap: bool, kite: bool, useBow: bool, usePotions: bool, useMace: bool, useElytra: bool, elytraMace: bool, diveHeight: int(15, 80), cautious: bool, fleeBelow: int(2, 15),
   attackRange: num(2, 6), attackCooldown: int(200, 2000),
   eatBelowHealth: int(1, 20), eatBelowFood: int(1, 20),
   alertRadius: int(4, 64), protectFollowDistance: int(2, 16), protectMobRadius: int(2, 32), protectLeash: int(4, 64),
@@ -39,7 +40,7 @@ function set(k, v) {
 
 let overrides = {};
 function save() {
-  try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(overrides, null, 2)); }
+  try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); writeJsonAtomic(FILE, overrides, 0o600); }   // 0600 : le fichier contient le mot de passe AuthMe
   catch (e) { console.error('[SETTINGS] sauvegarde impossible :', e.message); }
 }
 

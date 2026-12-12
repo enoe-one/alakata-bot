@@ -147,7 +147,7 @@ function maceDiveSteer(i) {
   }
   if (i.mode === 'dive') {
     // rate (on est descendu au niveau de la cible sans la toucher) ou sol proche alors qu'on est encore loin d'elle : on remonte
-    if (above < 1.5 || (i.agl < 6 && hdist > 8)) return res('recover', 'pull', 0.85, yawKeep);
+    if (above < 1.5 || (i.agl < 6 + Math.max(0, -i.vel.y) * 2 && hdist > 8)) return res('recover', 'pull', 0.85, yawKeep);
     return res('dive', 'dive', aimPitch(), yawT);
   }
   // climb : on gagne de la hauteur au-dessus de la cible, puis on plonge

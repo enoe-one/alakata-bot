@@ -16,6 +16,7 @@ const mining = require('../modules/mining');
 const survival = require('../modules/survival');
 const elytra = require('../modules/elytra');
 const follow = require('../modules/follow');
+const coach = require('../modules/coach');
 const commands = require('../modules/commands');
 const settings = require('../modules/settings');
 const serverinfo = require('../modules/serverinfo');
@@ -151,7 +152,7 @@ function start(getBot, connection) {
       held: bot.heldItem ? `${bot.heldItem.name} x${bot.heldItem.count}` : 'rien',
       target: t ? (t.username || t.name) : null, targetReason: combat.getReason(),
       patrol: patrol.isActive() ? patrol.getMode() : null,
-      protect: protect.getProtected(), follow: follow.getWho(),
+      protect: protect.getProtected(), follow: follow.getWho(), coach: coach.summary(),
       mining: mining.isActive(), eating: survival.isEating(),
       miningInfo: mining.getInfo(), combat: combat.status(), elytra: elytra.status(), gear: safeGear(bot),
       effects, nearby, slots,
@@ -297,7 +298,7 @@ function start(getBot, connection) {
             ({ addSafe: lists.addSafe, removeSafe: lists.removeSafe, addKill: lists.addKill, removeKill: lists.removeKill })[a.op]?.(n);
             break;
           }
-          case 'stopall': combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); bot.pathfinder.setGoal(null); break;
+          case 'stopall': combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); coach.stopTraining('stop general'); bot.pathfinder.setGoal(null); break;
           case 'ctl': { // commande manuelle (clavier / croix directionnelle)
             if (!CTL.has(a.dir)) return;
             if (a.on) { bot.pathfinder.setGoal(null); }

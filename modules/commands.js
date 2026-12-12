@@ -9,6 +9,8 @@ const protect = require('./protect');
 const mining = require('./mining');
 const elytra = require('./elytra');
 const follow = require('./follow');
+const coach = require('./coach');
+const settings = require('./settings');
 const { goals } = require('mineflayer-pathfinder');
 const { log } = require('./log');
 
@@ -47,6 +49,7 @@ function reply(user, text) {
 
 function run(user, args) {
   const cmd = (args[0] || '').toLowerCase();
+  if (!['entraine', 'coach', 'status', 'inventaire', 'listes', 'aide', 'help'].includes(cmd)) coach.touch();
   const a = args.slice(1);
 
   switch (cmd) {
@@ -104,7 +107,7 @@ function run(user, args) {
     }
 
     case 'stop':
-      combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); elytra.stop();
+      combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); coach.stopTraining('stop general'); elytra.stop();
       reply(user, 'Tout est arrete.');
       break;
 
@@ -126,6 +129,20 @@ function run(user, args) {
       reply(user, `En route vers ${n.join(' ')}.`);
       break;
     }
+    case 'entraine': {
+      const k = (a[0] || '').toLowerCase();
+      if (!k) return reply(user, 'Usage : !entraine <propulsion|smash|elytra|stun> [pseudo] [minutes] | !entraine auto on|off | !entraine stop');
+      if (k === 'auto') { const on = !/^(off|non|0|stop)$/i.test(a[1] || 'on'); settings.update({ trainForever: on }); if (!on) coach.stopTraining('auto desactive'); return reply(user, `Entrainement permanent ${on ? 'active' : 'desactive'}.`); }
+      if (k === 'stop') return reply(user, coach.stopTraining() ? 'Entrainement arrete.' : 'Aucun entrainement en cours.');
+      const minutes = a.map(Number).find((n) => Number.isFinite(n) && n > 0); const partner = a.slice(1).find((x) => Number.isNaN(Number(x)));
+      follow.stop();
+      reply(user, coach.startTraining(k, { partner, minutes }).msg);
+      break;
+    }
+    case 'coach':
+      if ((a[0] || '').toLowerCase() === 'reset') { coach.reset(); return reply(user, 'Apprentissage remis a zero.'); }
+      reply(user, `Coach : ${coach.describe()}`);
+      break;
     case 'stopsuivi':
       follow.stop(); reply(user, 'Suivi arrete.');
       break;
@@ -165,7 +182,7 @@ function run(user, args) {
     case 'msg':
       if (a.length) bot.chat(a.join(' ')); break;
     case 'aide':
-      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege goto suis stopsuivi vole atterris stop viens status inventaire listes msg`);
+      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege goto suis stopsuivi entraine coach vole atterris stop viens status inventaire listes msg`);
       break;
     default: break;
   }
