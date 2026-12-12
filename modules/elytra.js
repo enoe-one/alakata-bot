@@ -20,7 +20,32 @@ const hasElytra = () => !!bot && !!bot.inventory && (wearing() || gear.has(bot, 
 const fireworks = () => (!bot || !bot.inventory ? [] : bot.inventory.items()).filter((i) => i.name === 'firework_rocket').reduce((n, i) => n + i.count, 0);
 const isActive = () => active;
 const isFlying = () => !!(bot && bot.entity && bot.entity.elytraFlying);
-const canFly = () => !!bot && hasElytra() && fireworks() > 0;
+let broken = null;                                       // raison si le serveur nous a expulse a cause d'un paquet d'elytres : on arrete d'en envoyer
+const canFly = () => !!bot && !broken && hasElytra() && fireworks() > 0;
+const markBroken = (why) => { broken = why; log('elytra', `Elytres desactivees jusqu'au redemarrage : ${why}`); };
+
+// Demarrage du vol. mineflayer 4.39 envoie l'action 'start_elytra_flying' alors que le protocole 26.x la nomme 'start_fall_flying' :
+// le nom inconnu est serialise en action 0 (stop_sleeping) et le serveur expulse le bot. On lit donc le nom dans la definition du protocole.
+function elytraActionName() {
+  try {
+    const t = require('minecraft-data')(bot.version).protocol.play.toServer.types.packet_entity_action;
+    const f = t[1].find((x) => x.name === 'actionId');
+    const m = Array.isArray(f.type) && f.type[0] === 'mapper' ? f.type[1].mappings : null;
+    const e = m && Object.entries(m).find(([, n]) => /fall_flying|elytra/.test(n));
+    return e ? e[1] : null;
+  } catch { return null; }
+}
+async function startElytra() {
+  if (broken) throw new Error(`elytres desactivees (${broken})`);
+  const name = elytraActionName();
+  if (!name || !bot._client || typeof bot._client.write !== 'function') return bot.elytraFly();    // protocole a numeros : mineflayer sait deja
+  if (bot.entity.elytraFlying) throw new Error('Already elytra flying');
+  if (bot.entity.onGround) throw new Error('Unable to fly from ground');
+  if (bot.entity.isInWater) throw new Error('Unable to elytra fly while in water');
+  const chest = bot.inventory.slots[6];
+  if (!chest || chest.name !== 'elytra') throw new Error('Elytra must be equip to start flying');
+  bot._client.write('entity_action', { entityId: bot.entity.id, actionId: name, jumpBoost: 0 });
+}
 
 function status() {
   if (!bot) return { has: false, fireworks: 0, flying: false, active: false, phase: '' };
@@ -77,10 +102,10 @@ async function useFirework() {
 
 async function takeoff() {
   if (isFlying()) return;
-  if (!bot.entity.onGround) { await bot.elytraFly(); return; }      // deja en chute : on deploie directement
+  if (!bot.entity.onGround) { await startElytra(); return; }      // deja en chute : on deploie directement
   bot.setControlState('jump', true); await sleep(120); bot.setControlState('jump', false);
   for (let i = 0; i < 24; i++) { if (!bot.entity.onGround && bot.entity.velocity.y < 0) break; await sleep(50); }
-  await bot.elytraFly();
+  await startElytra();
 }
 
 /**
@@ -115,7 +140,7 @@ async function flyTo(pos, opts = {}) {
           const hdist = Math.hypot(pos.x - p.x, pos.z - p.z);
           if (!isFlying()) {
             if (bot.entity.onGround || bot.entity.isInWater) { clearInterval(timer); return resolve({ ok: true, reason: hdist <= stopDist + 12 ? 'arrive' : 'atterri' }); }
-            if (++grace > 30) { grace = 0; bot.elytraFly().catch(() => {}); }
+            if (++grace > 30) { grace = 0; startElytra().catch(() => {}); }
             return undefined;
           }
           grace = 0;
@@ -190,7 +215,7 @@ async function maceRun(getAim, opts = {}) {
           const p = bot.entity.position;
           if (!isFlying()) {
             if (bot.entity.onGround || bot.entity.isInWater) return finish(ending || 'atterri');
-            if (++grace > 30) { grace = 0; bot.elytraFly().catch(() => {}); }
+            if (++grace > 30) { grace = 0; startElytra().catch(() => {}); }
             return undefined;
           }
           grace = 0;
@@ -217,7 +242,7 @@ async function maceRun(getAim, opts = {}) {
           const body = ent.position.offset(0, ent.height * 0.5, 0);
           const d3 = p.offset(0, 1.62, 0).distanceTo(body);
           const t = Math.min(25, d3 / speed);                                // ticks avant l'impact : on vise devant la cible
-          const lead = { x: ent.position.x + v.x * t, y: ent.position.y, z: ent.position.z + v.z * t };
+          const lead = { x: ent.position.x + v.x * t, y: ent.position.y + Math.max(-3, Math.min(3, (v.y || 0) * t)), z: ent.position.z + v.z * t };
           const yawT = Math.atan2(-(lead.x - p.x), -(lead.z - p.z));
           const d = tactics.maceDiveSteer({
             mode, pos: { x: p.x, y: p.y, z: p.z }, vel: bot.entity.velocity, target: lead, yaw: bot.entity.yaw,
@@ -288,7 +313,7 @@ async function followRun(getAim, opts = {}) {
           const p = bot.entity.position;
           if (!isFlying()) {
             if (bot.entity.onGround || bot.entity.isInWater) { clearInterval(timer); return resolve({ ok: true, reason: 'atterri' }); }
-            if (++grace > 30) { grace = 0; bot.elytraFly().catch(() => {}); }
+            if (++grace > 30) { grace = 0; startElytra().catch(() => {}); }
             return undefined;
           }
           grace = 0;
@@ -324,4 +349,4 @@ async function followRun(getAim, opts = {}) {
 
 function stop() { if (active) { abort = true; log('elytra', 'Atterrissage demande'); } }
 
-module.exports = { init, status, canFly, hasElytra, fireworks, isActive, isFlying, flyTo, maceRun, followRun, rescue, stop, groundDistance };
+module.exports = { init, status, canFly, hasElytra, fireworks, isActive, isFlying, flyTo, maceRun, followRun, markBroken, isBroken: () => broken, _startElytra: startElytra, _elytraActionName: elytraActionName, rescue, stop, groundDistance };
