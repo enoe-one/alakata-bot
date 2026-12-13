@@ -72,7 +72,7 @@ function create(my) {
     version: config.version || undefined, respawn: true, checkTimeoutInterval: 60000,
   });
   b.loadPlugin(pathfinder);
-  kickguard.protect(b);                                  // pas de rotation invalide, chat espace
+  b.once('inject_allowed', () => kickguard.protect(b));   // pas de rotation invalide, chat espace (look / chat n'existent qu'apres inject_allowed)
 
   b.once('spawn', () => {
     if (gen !== my) return;

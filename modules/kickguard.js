@@ -63,7 +63,8 @@ function describe() {
 
 // Protections permanentes du bot
 function protect(bot) {
-  if (!bot || bot.__kickguard) return; bot.__kickguard = true;
+  if (!bot || bot.__kickguard || typeof bot.look !== 'function' || typeof bot.chat !== 'function') return false;
+  bot.__kickguard = true;
   const origLook = bot.look.bind(bot);
   bot.look = (yaw, pitch, force) => (Number.isFinite(yaw) && Number.isFinite(pitch)
     ? origLook(yaw, Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch)), force) : Promise.resolve());
