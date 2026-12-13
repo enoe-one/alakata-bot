@@ -37,6 +37,10 @@ module.exports = {
   crits: true,                                   // coups critiques (saut, frappe en descendant, sans sprint)
   wtap: true,                                    // relache le sprint juste apres un coup (plus de recul)
   kite: true,                                    // si portee > 3.4 : garde ses distances pour frapper sans etre touche
+  autoOrganize: true,                            // range l'inventaire hors combat : objets de combat dans la barre d'acces rapide
+  invMinFree: 3,                                 // nombre de cases gardees libres (la roche commune est jetee)
+  useXp: true,                                   // bouteilles d'XP pour reparer l'equipement Mending hors combat
+  kickGuard: true,                               // apres une expulsion anti-cheat en combat : desactive des options agressives, palier par palier
   trainForever: true,                            // entrainement permanent sur des mobs hostiles quand le bot est libre (jamais sur un joueur)
   trainRadius: 64,                               // ne s'eloigne pas de plus de N blocs de son point de depart pour s'entrainer
   trainReserve: 3,                               // wind charges / feux d'artifice gardes en reserve pour les vrais combats

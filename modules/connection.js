@@ -16,6 +16,10 @@ const elytra = require('./elytra');
 const follow = require('./follow');
 const unstick = require('./unstick');
 const coach = require('./coach');
+const inventory = require('./inventory');
+const xp = require('./xp');
+const kickguard = require('./kickguard');
+const sparring = require('./sparring');
 const commands = require('./commands');
 const { chatText } = require('./util');
 const { log, stats } = require('./log');
@@ -68,6 +72,7 @@ function create(my) {
     version: config.version || undefined, respawn: true, checkTimeoutInterval: 60000,
   });
   b.loadPlugin(pathfinder);
+  kickguard.protect(b);                                  // pas de rotation invalide, chat espace
 
   b.once('spawn', () => {
     if (gen !== my) return;
@@ -75,7 +80,7 @@ function create(my) {
     setState('online'); attempts = 0; lastError = ''; nextAt = 0;
     log('bot', `Connecte en tant que ${b.username} (MC ${b.version})`);
     b.pathfinder.setMovements(buildMovements(b));
-    survival.init(b); elytra.init(b); combat.init(b); patrol.init(b); protect.init(b); mining.init(b); follow.init(b); unstick.init(b); unstick.setOnGiveUp(follow.onBlocked); coach.init(b, { combat, elytra }); commands.init(b);
+    survival.init(b); elytra.init(b); combat.init(b); patrol.init(b); protect.init(b); mining.init(b); follow.init(b); unstick.init(b); unstick.setOnGiveUp(follow.onBlocked); sparring.init(b, { combat, coach }); inventory.init(b, { combat, elytra, mining }); xp.init(b, { combat, elytra }); coach.init(b, { combat, elytra }); commands.init(b);
     if (config.authme.enabled) {
       setTimeout(() => b.chat(`/login ${config.authme.password}`), 1500);
       setTimeout(() => b.chat(`/register ${config.authme.password} ${config.authme.password}`), 2500);
@@ -94,7 +99,7 @@ function create(my) {
 
   b.on('messagestr', (msg) => { if (gen === my && msg && msg.trim()) log('chat', msg.trim()); });
   b.on('death', () => { if (gen !== my) return; stats.deaths++; log('bot', 'Mort. Respawn automatique.'); combat.stop(); });
-  b.on('kicked', (r) => { if (gen !== my) return; lastError = `Expulse : ${chatText(r)}`; log('bot', lastError); if (/player_command|entity_action|Failed to decode packet/i.test(lastError) && !elytra.isBroken()) elytra.markBroken('expulsion liee au paquet de vol en elytres'); });
+  b.on('kicked', (r) => { if (gen !== my) return; lastError = `Expulse : ${chatText(r)}`; log('bot', lastError); { const t = combat.getTarget(); const k = kickguard.onKick(chatText(r), { inCombat: combat.isBusy(), target: t ? (t.username || t.name) : null }); if (k.cat !== 'autre') log('bot', `Expulsion de type ${k.cat}${k.actions ? ' : prudence activee' : ''}`); } if (/player_command|entity_action|Failed to decode packet/i.test(lastError) && !elytra.isBroken()) elytra.markBroken('expulsion liee au paquet de vol en elytres'); });
   b.on('error', (e) => { if (gen !== my) return; lastError = e.code ? `${e.code} (${e.message})` : e.message; log('bot', `Erreur : ${lastError}`); });
   b.on('end', (r) => {
     if (gen !== my) return;

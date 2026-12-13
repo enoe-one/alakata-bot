@@ -28,7 +28,7 @@ let retreatUntil = 0;
 let fleeUntil = 0; let lastFleeGoal = 0;
 let stuck = { pos: null, t: 0, n: 0 };
 let lastMace = 0; let maceCool = 0;
-let flyWait = 0; let elyCool = 0; let noSprintUntil = 0; let critPrep = 0; let auraTimer = null;
+let flyWait = 0; let elyCool = 0; let trainForce = null; let noSprintUntil = 0; let critPrep = 0; let auraTimer = null;
 let tvel = { x: 0, y: 0, z: 0 }; let tpos = null;     // vitesse estimee de la cible (blocs/tick), pour la visee de l'arc
 const mace = { phase: 'idle', t: 0, apex: 0, hinted: false };
 const ignore = new Map();          // pseudo (minuscule) -> timestamp jusqu'auquel on ne le traque plus (blocage)
@@ -78,9 +78,9 @@ function myScore() {
 }
 const hasHeal = () => gear.has(bot, 'golden_apple') || gear.has(bot, 'enchanted_golden_apple');
 
-function start(entity, why = 'manuel') {
+function start(entity, why = 'manuel', opts = {}) {
   if (!entity) return false;
-  if (entity.type === 'player' && lists.isGod(entity.username)) return false;
+  if (entity.type === 'player' && lists.isGod(entity.username) && !opts.allowGod) return false;   // un god n'est une cible que pour un sparring explicite
   if (target && target.id === entity.id) return true;
   try { bot.stopDigging(); } catch { /* ignore */ }    // le combat prend la main sur le minage
   target = entity; reason = why; chasing = false; stuck = { pos: null, t: 0, n: 0 }; tpos = null; tvel = { x: 0, y: 0, z: 0 };
@@ -506,7 +506,7 @@ function tick() {
   survive(dist);
   if (survival.isEating() || drinking) { shield.release(); return; }
   if (fleeStep(ent, dist)) { shield.release(); return; }
-  if (config.elytraMace !== false && dist > 10 && Date.now() > elyCool && mace.phase === 'idle' && !shooting
+  if (config.elytraMace !== false && dist > (trainForce === 'elytra' ? 4 : 10) && Date.now() > elyCool && mace.phase === 'idle' && !shooting
       && (gear.has(bot, 'mace') || heldName() === 'mace') && elytra.canFly()) { startMaceRun(); return; }
   if (maceTick(ent)) return;
   if (ent.type === 'player' && dist > 20 && dist < 48 && bot.health > 10 && Date.now() - lastPearl > 4000 && !shooting && !fleeing()
@@ -590,4 +590,4 @@ function tick() {
   }
 }
 
-module.exports = { trainLaunch, resetCooldowns, _aura: auraTick, init, start, stop, isBusy, getTarget, getReason, status, findAttacker, nearestHostile, _tick: tick, _autoJump: autoJump, _sideIsSafe: sideIsSafe };
+module.exports = { setForce: (k) => { trainForce = k || null; }, trainLaunch, resetCooldowns, _aura: auraTick, init, start, stop, isBusy, getTarget, getReason, status, findAttacker, nearestHostile, _tick: tick, _autoJump: autoJump, _sideIsSafe: sideIsSafe };

@@ -10,6 +10,10 @@ const mining = require('./mining');
 const elytra = require('./elytra');
 const follow = require('./follow');
 const coach = require('./coach');
+const inventory = require('./inventory');
+const xp = require('./xp');
+const kickguard = require('./kickguard');
+const sparring = require('./sparring');
 const settings = require('./settings');
 const { goals } = require('mineflayer-pathfinder');
 const { log } = require('./log');
@@ -34,6 +38,8 @@ function handle(user, msg) {
   const now = Date.now();
   if (now - (seen.get(key) || 0) < 500) return; // dedoublonnage chat / messagestr
   seen.set(key, now);
+  // Le partenaire de sparring (meme sans etre god) arrete le combat avec !stop / !sotp / !arret
+  if (sparring.isActive() && sparring.isPartner(user) && sparring.isStopMessage(msg.slice(config.prefix.length).trim())) { sparring.stop(`${user} a demande l'arret`); return; }
   if (!lists.isGod(user)) return;
   run(user, msg.slice(config.prefix.length).trim().split(/\s+/));
 }
@@ -49,7 +55,7 @@ function reply(user, text) {
 
 function run(user, args) {
   const cmd = (args[0] || '').toLowerCase();
-  if (!['entraine', 'coach', 'status', 'inventaire', 'listes', 'aide', 'help'].includes(cmd)) coach.touch();
+  if (!['entraine', 'coach', 'status', 'inventaire', 'listes', 'aide', 'help', 'kicks', 'range', 'organise'].includes(cmd)) coach.touch();
   const a = args.slice(1);
 
   switch (cmd) {
@@ -107,7 +113,7 @@ function run(user, args) {
     }
 
     case 'stop':
-      combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); coach.stopTraining('stop general'); elytra.stop();
+      sparring.stop('stop general'); combat.stop(); patrol.stop(); protect.stop(); mining.stop(); follow.stop(); coach.stopTraining('stop general'); elytra.stop();
       reply(user, 'Tout est arrete.');
       break;
 
@@ -143,6 +149,28 @@ function run(user, args) {
       if ((a[0] || '').toLowerCase() === 'reset') { coach.reset(); return reply(user, 'Apprentissage remis a zero.'); }
       reply(user, `Coach : ${coach.describe()}`);
       break;
+    case 'range': case 'organise': {
+      inventory.organize(9).then((n) => inventory.freeSlots().then((t) => reply(user, `Inventaire range : ${n} objet(s) deplace(s), ${t} pile(s) jetee(s).`)));
+      break;
+    }
+    case 'xp':
+      if ((a[0] || '').toLowerCase() === 'stop') { xp.stop(); return reply(user, 'Reparation XP arretee.'); }
+      if (!xp.bottles()) return reply(user, "Je n'ai pas de bouteille d'XP.");
+      if (!xp.damaged().length) return reply(user, 'Rien a reparer : aucun equipement Mending abime (< 75 %).');
+      xp.repair(16).then((n) => reply(user, `${n} bouteille(s) lancee(s).`));
+      break;
+    case 'kicks':
+      reply(user, kickguard.describe());
+      break;
+    case 'training': case 'sparring': {
+      const k = (a[0] || '').toLowerCase();
+      if (!k) return reply(user, 'Usage : !training <pseudo> [minutes] | !training stop  (arret : totem du joueur, !stop dans le chat)');
+      if (k === 'stop') return reply(user, sparring.stop('arret demande') ? 'Sparring arrete.' : 'Aucun sparring en cours.');
+      const minutes = a.slice(1).map(Number).find((n) => Number.isFinite(n) && n > 0);
+      follow.stop(); patrol.stop(); protect.stop(); mining.stop();
+      reply(user, sparring.start(a[0], minutes).msg);
+      break;
+    }
     case 'stopsuivi':
       follow.stop(); reply(user, 'Suivi arrete.');
       break;
@@ -182,7 +210,7 @@ function run(user, args) {
     case 'msg':
       if (a.length) bot.chat(a.join(' ')); break;
     case 'aide':
-      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege goto suis stopsuivi entraine coach vole atterris stop viens status inventaire listes msg`);
+      reply(user, `Cmds (prefixe ${config.prefix}) : tuer pardon safe unsafe mine patrouille stoppatrouille protege goto suis stopsuivi entraine training coach range xp kicks vole atterris stop viens status inventaire listes msg`);
       break;
     default: break;
   }

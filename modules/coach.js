@@ -66,22 +66,52 @@ function describe() {
 }
 function reset() { data = { stats: {}, sessions: 0 }; flush(); }
 
+const count = (name) => bot.inventory.items().filter((i) => i.name === name).reduce((n, i) => n + i.count, 0);
+const hasMace = () => count('mace') > 0 || (bot.heldItem && bot.heldItem.name === 'mace');
+// ---------------- prerequis et diagnostic ----------------
+function openSky() {
+  const p = bot.entity.position.floored();
+  for (let y = 2; y <= 12; y++) { const b = bot.blockAt(p.offset(0, y, 0)); if (b && b.boundingBox === 'block') return false; }
+  return true;
+}
+// Ce qui manque pour l'exercice : { blocking: [...], warnings: [...] }
+function diagnose(kind, partner) {
+  const blocking = []; const warnings = [];
+  const mace = hasMace(); const ely = count('elytra') > 0 || !!(bot.inventory.slots[6] && bot.inventory.slots[6].name === 'elytra');
+  if (kind === 'propulsion') { if (!mace) blocking.push('une masse'); if (count('wind_charge') < 1) blocking.push('des wind charges'); }
+  if (kind === 'elytra') {
+    if (!mace) blocking.push('une masse (le piqué sert à smasher)'); if (!ely) blocking.push('des élytres'); if (count('firework_rocket') < 1) blocking.push("des feux d'artifice");
+    if (config.elytraMace === false) blocking.push('le réglage « Combo élytres + masse » (désactivé)');
+    if (hooks && hooks.elytra && hooks.elytra.isBroken && hooks.elytra.isBroken()) blocking.push("les élytres, désactivées après une expulsion (redémarre le bot)");
+    if (!openSky()) warnings.push('le ciel est bouché au-dessus de moi (il faut de la place pour décoller)');
+  }
+  if (kind === 'smash' && !mace) warnings.push('pas de masse : ce sera du combat normal, rien à apprendre pour le smash');
+  if (kind === 'smash' && mace && count('wind_charge') < 1 && !(ely && count('firework_rocket') > 0)) warnings.push('sans wind charge ni élytres + feux, la masse ne frappe pas fort');
+  if (kind === 'stun') { if (!partner) blocking.push('un partenaire (!entraine stun <pseudo>)'); if (!mace) blocking.push('une masse'); if (!['netherite', 'diamond', 'iron', 'stone', 'golden', 'wooden'].some((m) => count(`${m}_axe`) > 0)) blocking.push('une hache'); }
+  return { blocking, warnings };
+}
+let lastHint = 0;
+const hint = (msg) => { if (Date.now() - lastHint > 20000) { lastHint = Date.now(); log('coach', msg); } };
+
 // ---------------- entrainement actif ----------------
 const KINDS = ['propulsion', 'smash', 'elytra', 'stun'];
 function startTraining(kind, opts = {}) {
   if (session && session.auto && !opts.auto) stopTraining('entrainement demande');                 // une demande manuelle prend la place de l'automatique
   if (session) return { ok: false, msg: `Un entrainement ${session.kind} est deja en cours (!entraine stop)` };
   if (!KINDS.includes(kind)) return { ok: false, msg: `Types : ${KINDS.join(', ')}` };
-  if (kind === 'stun' && !opts.partner) return { ok: false, msg: 'Le stun slam demande un partenaire qui leve un bouclier : !entraine stun <pseudo>' };
+  const dg = diagnose(kind, opts.partner);
+  if (!opts.auto && dg.blocking.length) return { ok: false, msg: `Entrainement ${kind} impossible : il me manque ${dg.blocking.join(', ')}.` };
   const minutes = Math.min(30, Math.max(0.5, opts.minutes || 5));
   session = { kind, partner: opts.partner || null, until: Date.now() + minutes * 60000, attempts: 0, results: 0, auto: !!opts.auto, max: opts.max || 0 }; data.sessions++; warned = false; busy = false;
+  if (hooks && hooks.combat && hooks.combat.setForce) hooks.combat.setForce(kind === 'elytra' ? 'elytra' : null);
   if (!session.auto) log('coach', `Entrainement ${kind}${session.partner ? ` avec ${session.partner}` : ''} pendant ${minutes} min`);
-  return { ok: true, msg: `Entrainement ${kind} lance pour ${minutes} min.` };
+  return { ok: true, msg: `Entrainement ${kind} lance pour ${minutes} min.${dg.warnings.length ? ` Attention : ${dg.warnings.join(' ; ')}.` : ''}` };
 }
 function stopTraining(why = 'arret demande') {
   if (!session) return false;
   if (!session.auto || session.attempts > 0) log('coach', `Entrainement ${session.auto ? 'automatique ' : ''}${session.kind} termine (${why}) : ${session.attempts} tentatives, ${session.results} mesures.${session.auto ? '' : ` ${describe()}`}`);
   if (session.auto) lastAutoEnd = Date.now();
+  if (hooks && hooks.combat && hooks.combat.setForce) hooks.combat.setForce(null);
   session = null; flush(); if (hooks && hooks.combat && hooks.combat.isBusy()) hooks.combat.stop();
   return true;
 }
@@ -92,7 +122,7 @@ async function tick() {
   const { combat, elytra } = hooks;
   if (Date.now() > session.until) { stopTraining('temps ecoule'); return; }
   if (home && bot.entity.position.distanceTo(home) > (config.trainRadius || 64) * 1.3) { stopTraining('trop loin du point de depart'); return; }
-  if (bot.health < 14 || bot.food < 14) return;                                  // on se soigne / mange d'abord
+  if (bot.health < 14 || bot.food < 14) { hint(`Entrainement en pause : PV ${Math.round(bot.health)} / faim ${bot.food} (il faut 14 minimum)`); return; }   // on se soigne / mange d'abord
   if (combat.isBusy() || elytra.isActive()) return;
   const reserve = config.trainReserve == null ? 3 : config.trainReserve;
   if (session.max && session.attempts >= session.max) { stopTraining('serie terminee'); return; }
@@ -110,8 +140,6 @@ async function tick() {
 }
 
 // ---------------- entrainement permanent ----------------
-const count = (name) => bot.inventory.items().filter((i) => i.name === name).reduce((n, i) => n + i.count, 0);
-const hasMace = () => count('mace') > 0 || (bot.heldItem && bot.heldItem.name === 'mace');
 function armorHealthy() {                                  // casque, plastron, jambieres, bottes : on ne s'entraine pas avec un equipement presque casse
   for (let slot = 5; slot <= 8; slot++) {
     const it = bot.inventory.slots[slot]; if (!it) continue;
@@ -168,5 +196,5 @@ function init(b, h) {
   b.on('end', () => { clearInterval(timer); clearInterval(autoTimer); flush(); });
 }
 
-module.exports = { touch, plan, _autopilot: autopilot, _setHome: (p) => { home = p; }, _setIdle: () => { lastActivity = 0; }, init, pick, report, best, summary, describe, reset, startTraining, stopTraining, isTraining: () => !!session, TUNABLES,
+module.exports = { diagnose, touch, plan, _autopilot: autopilot, _setHome: (p) => { home = p; }, _setIdle: () => { lastActivity = 0; }, init, pick, report, best, summary, describe, reset, startTraining, stopTraining, isTraining: () => !!session, TUNABLES,
   _setFile: (f) => { FILE = f; data = { stats: {}, sessions: 0 }; }, _flush: flush, _tick: tick };
