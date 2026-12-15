@@ -4,6 +4,7 @@
  *      stunDelay  : delai hache -> masse du stun slam (reussi si la masse touche)
  *      diveHeight : hauteur de piqué en elytres (reussi si le smash touche)
  *      wcDelay    : timing de la propulsion a la wind charge (reussi si le bot monte d'au moins 4 blocs)
+ *      swapDist / freefallMs : echange d'armure en vol (distance du plastron avant le smash, duree de la chute libre) ; reussi si le smash touche
  *      smash      : taux de touche des smashs (statistique seulement)
  *  - Reglage : pour chaque parametre on choisit, parmi des valeurs candidates, celle au meilleur taux de reussite (lisse).
  *    En combat reel on exploite (5 % d'exploration, seulement une fois chaque valeur essayee 3 fois) ; en entrainement on explore.
@@ -21,7 +22,7 @@ const { log } = require('./log');
 const fs = require('fs');
 const { goals } = require('mineflayer-pathfinder');
 
-const TUNABLES = { stunDelay: [60, 100, 150, 220], diveHeight: [25, 35, 50, 65], wcDelay: [60, 100, 140, 200] };
+const TUNABLES = { stunDelay: [60, 100, 150, 220], diveHeight: [25, 35, 50, 65], wcDelay: [60, 100, 140, 200], swapDist: [8, 12, 16, 22], freefallMs: [100, 200, 300, 450] };
 const MIN_SAMPLES = 3;
 let FILE = path.join(config.dataDir || path.join(__dirname, '..', 'data'), 'coach.json');
 let data = { stats: {}, sessions: 0 };
@@ -84,6 +85,8 @@ function diagnose(kind, partner) {
     if (config.elytraMace === false) blocking.push('le réglage « Combo élytres + masse » (désactivé)');
     if (hooks && hooks.elytra && hooks.elytra.isBroken && hooks.elytra.isBroken()) blocking.push("les élytres, désactivées après une expulsion (redémarre le bot)");
     if (!openSky()) warnings.push('le ciel est bouché au-dessus de moi (il faut de la place pour décoller)');
+    const plate = bot.inventory.items().some((i) => /_chestplate$/.test(i.name)) || !!(bot.inventory.slots[6] && /_chestplate$/.test(bot.inventory.slots[6].name));
+    if (config.elytraSwap !== false && !plate) warnings.push("pas de plastron : l'échange d'armure en vol (plastron / élytres) sera désactivé");
   }
   if (kind === 'smash' && !mace) warnings.push('pas de masse : ce sera du combat normal, rien à apprendre pour le smash');
   if (kind === 'smash' && mace && count('wind_charge') < 1 && !(ely && count('firework_rocket') > 0)) warnings.push('sans wind charge ni élytres + feux, la masse ne frappe pas fort');

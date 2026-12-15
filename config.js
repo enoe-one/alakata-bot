@@ -60,6 +60,9 @@ module.exports = {
   useMace: true,                                 // plongeon a la masse (wind charge) si le bot en a
   useElytra: true,
   elytraMace: true,                              // combo elytres + masse : piques sur la cible (necessite masse, elytres, feux d'artifice)
+  elytraSwap: true,                              // echange d'armure en vol : plastron (chute libre) -> elytres (on fonce) -> plastron (avant le smash)
+  swapDist: 12,                                  // distance a la cible (blocs) a laquelle on remet le plastron avant le smash
+  freefallMs: 200,                               // duree de la chute libre apres le premier echange (ms)
   diveHeight: 35,                                // hauteur (blocs) au-dessus de la cible avant de piquer                               // poursuite / parachute en elytres
   cautious: true,                                // se replie quand il va perdre (PV bas, pas de totem ni de soin)
   fleeBelow: 7,                                  // PV sous lesquels il envisage de se replier

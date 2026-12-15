@@ -179,6 +179,41 @@ async function rescue() {
   return r.ok;
 }
 
+// ---------- echange d'armure en vol (clic droit) ----------
+// Tenir un plastron ou des elytres et faire clic droit les equipe et rend l'ancienne piece dans la meme case de la barre : un echange tient
+// en quelques paquets envoyes dans le meme tick (selection de la case, clic droit, retour a la masse), sans clic d'inventaire ni attente du serveur.
+const PLATE_RANK = ['netherite', 'diamond', 'iron', 'chainmail', 'golden', 'leather'];
+const plateItems = () => bot.inventory.items().filter((i) => /_chestplate$/.test(i.name)).sort((a, b) => PLATE_RANK.indexOf(a.name.split('_')[0]) - PLATE_RANK.indexOf(b.name.split('_')[0]));
+let swapIdx = null; let maceIdx = null;            // cases de la barre (0-8) : piece non portee / masse
+const inBar = (it) => !!it && it.slot >= 36 && it.slot <= 44;
+async function prepareSwap() {                      // plastron de rechange et masse dans la barre d'acces rapide (au sol ou en vol, avant le piqué)
+  swapIdx = null; maceIdx = null;
+  try {
+    let plate = plateItems()[0]; let mace = gear.pickMace(bot, 2);
+    if (!plate || !mace || typeof bot.moveSlotItem !== 'function' || typeof bot.setQuickBarSlot !== 'function') return false;
+    const free = (avoid) => {
+      for (let sl = 36; sl <= 44; sl++) if (!bot.inventory.slots[sl] && !avoid.includes(sl)) return sl;
+      for (let sl = 36; sl <= 44; sl++) { const c = bot.inventory.slots[sl]; if (c && !avoid.includes(sl) && !['firework_rocket', 'ender_pearl', 'golden_apple'].includes(c.name)) return sl; }
+      return null;
+    };
+    if (!inBar(mace)) { const dst = free([plate.slot]); if (dst === null) return false; await bot.moveSlotItem(mace.slot, dst); mace = gear.pickMace(bot, 2); }
+    plate = plateItems()[0];
+    if (!inBar(plate)) { const dst = free([mace.slot]); if (dst === null) return false; await bot.moveSlotItem(plate.slot, dst); plate = plateItems()[0]; }
+    if (!inBar(mace) || !inBar(plate)) return false;
+    const fw = bot.inventory.items().find((i) => i.name === 'firework_rocket');   // feux dans la barre aussi : les tenir ne doit pas deloger la masse
+    if (fw && !inBar(fw)) { const dst = free([mace.slot, plate.slot]); if (dst !== null) await bot.moveSlotItem(fw.slot, dst); }
+    swapIdx = plate.slot - 36; maceIdx = mace.slot - 36;
+    return swapIdx !== maceIdx;
+  } catch { swapIdx = null; maceIdx = null; return false; }
+}
+function quickSwap() { const back = maceIdx; bot.setQuickBarSlot(swapIdx); bot.activateItem(); bot.setQuickBarSlot(back); }
+const backToMace = () => { if (maceIdx !== null && bot.quickBarSlot !== maceIdx) bot.setQuickBarSlot(maceIdx); };
+function deployNow() {                              // demarre le vol sans verifier l'inventaire local (il a quelques ms de retard) : le serveur traite les paquets dans l'ordre
+  const name = elytraActionName();
+  if (name && bot._client && typeof bot._client.write === 'function') bot._client.write('entity_action', { entityId: bot.entity.id, actionId: name, jumpBoost: 0 });
+  else if (typeof bot.elytraFly === 'function') bot.elytraFly().catch(() => {});
+}
+
 /**
  * Combo elytres + masse : monte au-dessus de la cible, pique avec la masse en main, frappe en chute, remonte, recommence.
  * getAim() -> { ent, vel } (vel = vitesse de la cible en blocs/tick) ou null si la cible est perdue.
@@ -188,15 +223,17 @@ async function maceRun(getAim, opts = {}) {
   if (!bot || !bot.entity) return { ok: false, hits: 0, reason: 'bot absent' };
   if (active) return { ok: false, hits: 0, reason: 'deja en vol' };
   const diveHeight = opts.diveHeight || 35; const reach = Math.max(opts.reach || 3, 3);
+  const swapDist = opts.swapDist || 12; const freefallMs = opts.freefallMs == null ? 200 : opts.freefallMs;
   active = true; abort = false; phase = 'decollage';
-  let hits = 0;
+  let hits = 0; let swapOn = false;
   const failed = await (async () => {
     try {
       if (!gear.has(bot, 'mace') && !(bot.heldItem && bot.heldItem.name === 'mace')) return 'pas de masse';
       if (!(await equipElytra())) return "pas d'elytres dans l'inventaire";
       if (fireworks() === 0) return "pas de feux d'artifice";
       if (!isFlying() && !openSky(10)) return 'ciel bouche au-dessus du bot';
-      log('elytra', `${opts.reason || 'Elytres + masse'} : hauteur de piqué ${diveHeight} (${fireworks()} feux)`);
+      swapOn = opts.swap !== false && await prepareSwap();
+      log('elytra', `${opts.reason || 'Elytres + masse'} : hauteur de piqué ${diveHeight} (${fireworks()} feux), echange d'armure en vol ${swapOn ? `actif (plastron a ${swapDist} blocs, chute libre ${freefallMs} ms)` : 'inactif (pas de plastron de rechange ou de barre libre)'}`);
       await takeoff(); await useFirework();
     } catch (e) { return `decollage impossible : ${e.message}`; }
     return null;
@@ -207,13 +244,21 @@ async function maceRun(getAim, opts = {}) {
     const started = Date.now(); const maxMs = (opts.maxSeconds || 120) * 1000;
     result = await new Promise((resolve) => {
       let mode = 'climb'; let diveStartY = 0; let lastHit = 0; let equipping = false; let grace = 0; let ending = null;
-      const finish = (reason) => { clearInterval(timer); resolve({ ok: true, hits, reason }); };
+      let sw = 'elytra'; let swPhase = null; let swT = 0; let redeployUntil = 0; let dive = null;      // etat de l'echange d'armure
+      const endDive = (hit) => { if (dive && opts.onDive) { try { opts.onDive({ swapDist: dive.swapDist, freefallMs: dive.freefallMs, hit }); } catch { /* ignore */ } } dive = null; };
+      const toElytra = (why) => {                                       // plastron -> elytres et redeploiement (apres le smash, ou avant un atterrissage doux)
+        if (!swapOn || sw !== 'plate') return;
+        quickSwap(); deployNow(); sw = 'elytra'; swPhase = null; redeployUntil = Date.now() + 700; log('elytra', `Echange : elytres (${why})`);
+      };
+      const finish = (reason) => { clearInterval(timer); endDive(false); resolve({ ok: true, hits, reason }); };
       clearInterval(timer);
       timer = setInterval(() => {
         try {
           if (!bot.entity) { clearInterval(timer); return resolve({ ok: false, hits, reason: 'bot absent' }); }
-          const p = bot.entity.position;
-          if (!isFlying()) {
+          const p = bot.entity.position; const now = Date.now();
+          const swapBusy = swapOn && (swPhase === 'free' || swPhase === 'armor' || now < redeployUntil);
+          if (swapBusy && (bot.entity.onGround || bot.entity.isInWater)) return finish(ending || 'atterri');
+          if (!isFlying() && !swapBusy) {
             if (bot.entity.onGround || bot.entity.isInWater) return finish(ending || 'atterri');
             if (++grace > 30) { grace = 0; startElytra().catch(() => {}); }
             return undefined;
@@ -226,10 +271,11 @@ async function maceRun(getAim, opts = {}) {
             else if (opts.shouldAbort && opts.shouldAbort()) ending = 'repli';
             else if (elytraDurabilityLow()) ending = 'elytres usees';
             else if (fireworks() === 0 && mode === 'climb' && p.y - aim.ent.position.y < diveHeight) ending = "plus de feux d'artifice";
-            else if (Date.now() - started > maxMs) ending = 'delai depasse';
+            else if (now - started > maxMs) ending = 'delai depasse';
             if (ending) log('elytra', `Fin du combo elytres + masse : ${ending}`);
           }
-          if (ending) {                                                      // atterrissage doux
+          if (ending) {                                                      // atterrissage doux (avec les elytres : on les remet d'abord)
+            if (sw === 'plate' && groundDistance() > 6) toElytra('atterrissage');
             const d = tactics.elytraSteer({
               pos: { x: p.x, y: p.y, z: p.z }, vel: bot.entity.velocity, target: { x: p.x, y: p.y - 80, z: p.z }, yaw: bot.entity.yaw,
               agl: groundDistance(), clearance: clearanceAhead(bot.entity.yaw), hasFirework: false, fireworkActive: false, durabilityLow: elytraDurabilityLow(), rescue: true,
@@ -250,23 +296,37 @@ async function maceRun(getAim, opts = {}) {
             diveHeight,
           });
           if (d.mode !== mode) {
-            if (d.mode === 'dive') { diveStartY = p.y; log('elytra', `Pique sur ${ent.username || ent.name} depuis ${(p.y - ent.position.y).toFixed(0)} blocs`); }
+            if (d.mode === 'dive') {
+              diveStartY = p.y; log('elytra', `Pique sur ${ent.username || ent.name} depuis ${(p.y - ent.position.y).toFixed(0)} blocs`);
+              if (swapOn) {
+                dive = { swapDist, freefallMs }; backToMace();
+                if (d3 > swapDist + 6) { quickSwap(); sw = 'plate'; swPhase = 'free'; swT = now; log('elytra', 'Echange 1 : plastron (chute libre : la distance de chute se cumule)'); }
+              }
+            } else if (mode === 'dive') {                                   // piqué termine sans smash (rate) ou apres le smash
+              endDive(false); toElytra('remontee');
+            }
             mode = d.mode;
           }
           phase = d.phase;
           bot.look(d.yaw, d.pitch, true).catch(() => {});
+          if (swapOn && swPhase === 'free' && now - swT >= freefallMs) {     // fin de la chute libre : on reprend les elytres et on fonce
+            quickSwap(); deployNow(); sw = 'elytra'; swPhase = null; redeployUntil = now + 700; log('elytra', 'Echange 2 : elytres (je fonce vers la cible)');
+          }
           if (mode === 'dive') {
+            if (swapOn && sw === 'elytra' && swPhase === null && now >= redeployUntil && d3 <= swapDist) {   // juste avant le coup : le plastron
+              quickSwap(); sw = 'plate'; swPhase = 'armor'; log('elytra', `Echange 3 : plastron (cible a ${d3.toFixed(0)} blocs)`);
+            }
             const held = bot.heldItem && bot.heldItem.name === 'mace';
             if (!held && !equipping) {                                        // la masse en main pour le coup (le feu d'artifice l'a remplacee)
-              const m = gear.find(bot, 'mace');
-              if (m) { equipping = true; bot.equip(m, 'hand').catch(() => {}).finally(() => { equipping = false; }); }
+              if (swapOn) backToMace();
+              else { const m = gear.find(bot, 'mace'); if (m) { equipping = true; bot.equip(m, 'hand').catch(() => {}).finally(() => { equipping = false; }); } }
             }
-            const now = Date.now();
             const maxReach = Math.min(5.5, reach + Math.min(1.5, speed * 0.5));
             if (held && d3 <= maxReach && bot.entity.velocity.y < -0.4 && now - lastHit > 800) {
               bot.attack(ent); lastHit = now; hits++;
               log('elytra', `Smash en piqué ! chute ~${(diveStartY - p.y).toFixed(1)} blocs (~ +${tactics.maceBonus(diveStartY - p.y)} degats)`);
-              mode = 'recover';
+              endDive(true); mode = 'recover';
+              if (groundDistance() > 6) toElytra('apres le smash');
             }
           } else if (d.firework) useFirework();
         } catch (e) { clearInterval(timer); resolve({ ok: false, hits, reason: e.message }); }
@@ -275,7 +335,7 @@ async function maceRun(getAim, opts = {}) {
     });
   }
   clearInterval(timer);
-  active = false; phase = '';
+  active = false; phase = ''; swapIdx = null; maceIdx = null;
   await sleep(300);
   try { await restoreChest(); await gear.equipWeapon(bot); } catch { /* ignore */ }
   log('elytra', result.ok ? `Combo termine (${result.hits} smash, ${result.reason})` : `Combo annule : ${result.reason}`);

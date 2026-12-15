@@ -378,8 +378,10 @@ function startMaceRun() {
   elyCool = Date.now() + 12000;                        // evite de reessayer en boucle si le decollage echoue
   chasing = false; try { bot.pathfinder.setGoal(null); } catch { /* ignore */ }
   const id = target.id; const diveH = coach.pick('diveHeight', config.diveHeight || 35);
+  const swapDist = coach.pick('swapDist', config.swapDist || 12); const freefallMs = coach.pick('freefallMs', config.freefallMs == null ? 200 : config.freefallMs);
   elytra.maceRun(() => { const e = bot.entities[id]; return e && target && target.id === id ? { ent: e, vel: tvel } : null; }, {
-    diveHeight: diveH, reach: config.attackRange, reason: `Elytres + masse sur ${target.username || target.name}`,
+    diveHeight: diveH, reach: config.attackRange, swap: config.elytraSwap !== false, swapDist, freefallMs,
+    onDive: (r) => { coach.report('swapDist', r.swapDist, r.hit); coach.report('freefallMs', r.freefallMs, r.hit); }, reason: `Elytres + masse sur ${target.username || target.name}`,
     shouldAbort: () => !target || (bot.health <= 6 && !offhandTotem()),
   }).then((r) => { elyCool = Date.now() + (r.ok ? 2500 : 12000); if (r.ok) coach.report('diveHeight', diveH, r.hits > 0); }).catch(() => {});
 }

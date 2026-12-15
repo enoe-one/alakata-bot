@@ -405,6 +405,9 @@ canvas#radar{display:block;width:100%;max-width:340px;margin:0 auto;border-radiu
               <div class="sw"><div>&Eacute;lytres<small>Poursuite lointaine et parachute</small></div><input type="checkbox" data-s="useElytra"></div>
               <div class="sw"><div>Combo &eacute;lytres + masse<small>Monte au-dessus de la cible, pique avec la masse, remonte (masse, &eacute;lytres et feux requis)</small></div><input type="checkbox" data-s="elytraMace"></div>
               <div class="rng"><span>Hauteur de piqu&eacute; (blocs)</span><input type="range" data-s="diveHeight" min="15" max="80"><output></output></div>
+              <div class="sw"><div>&Eacute;change d'armure en vol<small>Plastron (chute libre) &rarr; &eacute;lytres (on fonce) &rarr; plastron (avant le smash)</small></div><input type="checkbox" data-s="elytraSwap"></div>
+              <div class="rng"><span>Plastron &agrave; (blocs de la cible)</span><input type="range" data-s="swapDist" min="4" max="40"><output></output></div>
+              <div class="rng"><span>Chute libre (ms)</span><input type="range" data-s="freefallMs" min="0" max="800" step="10"><output></output></div>
               <div class="sw"><div>Auto-r&eacute;glage (coach)<small>Le bot choisit seul stunDelay, hauteur de piqu&eacute; et timing de propulsion d'apr&egrave;s ses r&eacute;sultats</small></div><input type="checkbox" data-s="autoTune"></div>
               <div class="sw"><div>Stun slam<small>Cible qui bloque : hache (d&eacute;sactive le bouclier) puis smash &agrave; la masse</small></div><input type="checkbox" data-s="stunSlam"></div>
               <div class="rng"><span>D&eacute;lai hache &rarr; masse (ms)</span><input type="range" data-s="stunDelay" min="30" max="400" step="10"><output></output></div>
@@ -588,7 +591,7 @@ function render(s) {
   { const c = s.coach; const st = $('coachState'), out = $('coachOut'); if (st && out) {
     const sp = s.sparring; if (sp) { st.textContent = 'Sparring contre ' + sp.name + ' : ' + sp.hitsOn + ' coup(s) donné(s), ' + sp.hitsTaken + ' reçu(s), ' + sp.secondsLeft + ' s restantes (arrêt : totem ou !stop)'; } else
     st.textContent = c && c.training ? 'Entraînement ' + c.training.kind + (c.training.partner ? ' avec ' + c.training.partner : '') + ' : ' + c.training.attempts + ' tentatives, ' + c.training.secondsLeft + ' s restantes' : 'Aucun entraînement en cours';
-    const names = { stunDelay: 'Délai hache → masse (ms)', diveHeight: 'Hauteur de piqué (blocs)', wcDelay: 'Propulsion wind charge (ms)', smash: 'Smash' };
+    const names = { stunDelay: 'Délai hache → masse (ms)', diveHeight: 'Hauteur de piqué (blocs)', swapDist: 'Plastron avant le smash (blocs)', freefallMs: 'Chute libre (ms)', wcDelay: 'Propulsion wind charge (ms)', smash: 'Smash' };
     out.textContent = c && Object.keys(c.params).length ? Object.entries(c.params).map(([k, d]) => (names[k] || k) + ' : ' + (d.best ? 'meilleur ' + d.best.value + ' (' + d.best.rate + ' % sur ' + d.best.n + ')' : 'pas assez d\'essais') + '\n   ' + d.table.map((t) => t.value + ' → ' + t.rate + ' % (' + t.n + ')').join(' · ')).join('\n') : 'Pas encore de données : les mesures arrivent au fil des combats et des entraînements.';
   } } $('aShield').textContent = cb.shield ? 'levé' : 'baissé'; const el = s.elytra || {}; $('aElytra').textContent = el.active ? `en vol : ${el.phase || '...'}` : el.has ? `${el.fireworks} feu(x) d'artifice` : 'aucune';
   const g = s.gear || {}; const tag = (ok, txt) => `<span class="tag" style="${ok ? 'color:var(--ok)' : 'color:var(--dim);text-decoration:line-through'}">${txt}</span>`;
